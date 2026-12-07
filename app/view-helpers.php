@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+function h(mixed $value): string
+{
+    return htmlspecialchars((string) (is_scalar($value) ? $value : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function csrf(): void
+{
+    echo '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
+}
+
+function peso(mixed $amount): string
+{
+    return 'PHP ' . number_format((float) $amount, 2);
+}
+
+function showFlash(?array $flash, bool $booking = false): void
+{
+    if ($flash): ?>
+        <div class="flash <?= h($flash[0]) ?>" role="<?= $flash[0] === 'error' ? 'alert' : 'status' ?>">
+            <?= h($flash[1]) ?>
+            <?php if ($booking && $flash[0] === 'ok'): ?>
+                <a href="reservations.php">View reservations</a>
+            <?php endif; ?>
+        </div>
+    <?php endif;
+}
+
+function guestFields(array $guest = []): void
+{
+    ?>
+    <label>Full name<input name="full_name" placeholder="e.g. Alex Reyes" required maxlength="120" value="<?= h($guest['full_name'] ?? '') ?>"></label>
+    <label>Email<input name="email" type="email" placeholder="name@site.test" required maxlength="254" value="<?= h($guest['email'] ?? '') ?>"></label>
+    <label>Phone<input name="phone" type="tel" placeholder="0917 123 4567" maxlength="30" value="<?= h($guest['phone'] ?? '') ?>"></label>
+    <?php
+}
+
+function roomFields(array $room = []): void
+{
+    ?>
+    <label>Room number<input name="room_number" placeholder="e.g. 101" required maxlength="12" value="<?= h($room['room_number'] ?? '') ?>"></label>
+    <label>Room type<input name="room_type" placeholder="e.g. Deluxe" required maxlength="40" value="<?= h($room['room_type'] ?? '') ?>"></label>
+    <label>Capacity<input name="capacity" type="number" placeholder="e.g. 2" min="1" max="255" required value="<?= h($room['capacity'] ?? '') ?>"></label>
+    <label>Nightly rate (PHP)<input name="nightly_rate" type="number" placeholder="e.g. 1800.00" min="0" max="99999999.99" step="0.01" required value="<?= h($room['nightly_rate'] ?? '') ?>"></label>
+    <?php
+}
+
+function stayFields(array $booking, bool $locked): void
+{
+    ?>
+    <label>Arrival<input name="arrival" type="date" min="<?= h(date('Y-m-d')) ?>" required value="<?= h($booking['arrival']) ?>"<?= $locked ? ' readonly' : '' ?>></label>
+    <label>Departure<input name="departure" type="date" min="<?= h(date('Y-m-d', strtotime('+1 day'))) ?>" required value="<?= h($booking['departure']) ?>"<?= $locked ? ' readonly' : '' ?>></label>
+    <label>Party size<input name="party_size" type="number" placeholder="e.g. 2" min="1" max="255" required value="<?= h($booking['party_size']) ?>"<?= $locked ? ' readonly' : '' ?>></label>
+    <?php
+}
+
+function roomPhoto(string $type): string
+{
+    $image = match (strtolower(trim($type))) {
+        'standard' => 'standard',
+        'deluxe' => 'deluxe',
+        'family' => 'family',
+        default => 'fallback',
+    };
+    return "room-$image.webp";
+}
+
+function roomPackage(string $type): string
+{
+    return match (strtolower(trim($type))) {
+        'standard' => 'Standard Room',
+        'deluxe' => 'Luxury Room',
+        'family' => 'Family Room',
+        default => $type,
+    };
+}
+
+function roomDirectoryUrl(string $search): string
+{
+    return $search === '' ? 'rooms.php' : 'rooms.php?' . http_build_query(['q' => $search]);
+}

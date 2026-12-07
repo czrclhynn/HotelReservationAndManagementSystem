@@ -8,15 +8,20 @@ function Require-Text([string]$Page, [string]$Expected) {
     if (!$Page.Contains($Expected)) { throw "Expected page content: $Expected" }
 }
 
+function Read-Page([string]$Route = '') {
+    (Invoke-WebRequest -Uri ($BaseUrl + $Route) -WebSession $session).Content
+}
+
 function Send-Form([hashtable]$Fields, [string]$Expected) {
     $Fields.csrf ??= $script:csrf
-    $response = (Invoke-WebRequest -Uri $BaseUrl -WebSession $session -Method Post -Body $Fields).Content
+    $route = @{guest='guests.php'; room='rooms.php'; book='booking.php'; status='reservations.php'}[$Fields.action]
+    $response = (Invoke-WebRequest -Uri ($BaseUrl + $route) -WebSession $session -Method Post -Body $Fields).Content
     Require-Text $response $Expected
     return $response
 }
 
 function Find-Id([string]$Page, [string]$Label) {
-    $match = [regex]::Match($Page, '<option value="(\d+)">' + [regex]::Escape($Label))
+    $match = [regex]::Match($Page, '<option value="(\d+)"(?: selected)?>' + [regex]::Escape($Label))
     if (!$match.Success) { throw "No option found for $Label" }
     return $match.Groups[1].Value
 }
@@ -27,62 +32,99 @@ function Find-Booking([string]$Page) {
     return $match.Groups[1].Value
 }
 
+function Check-Stay([string]$Arrival, [string]$Departure, [string]$PartySize) {
+    Read-Page "booking.php?availability=1&arrival=$Arrival&departure=$Departure&party_size=$PartySize"
+}
+
+function Checked-Booking([string]$Arrival, [string]$Departure, [string]$PartySize) {
+    $page = Check-Stay $Arrival $Departure $PartySize
+    $proof = [regex]::Match($page, 'name="availability_proof" value="([a-f0-9]+)"').Groups[1].Value
+    if (!$proof) { throw 'The availability check did not produce a reservation form.' }
+    return @{
+        action = 'book'; guest_id = $script:guestId; room_id = $script:roomId
+        arrival = $Arrival; departure = $Departure; party_size = $PartySize; availability_proof = $proof
+    }
+}
+
 $ref = [guid]::NewGuid().ToString('N').Substring(0,8)
-$page = (Invoke-WebRequest -Uri $BaseUrl -WebSession $session).Content
-Require-Text $page 'Front desk'
+$homePage = Read-Page
+Require-Text $homePage 'A warm welcome starts here.'
+Require-Text $homePage 'View all rooms'
+if ($homePage.Contains('method="post"')) { throw 'The home page unexpectedly contains a management form.' }
+$searchPage = Read-Page 'rooms.php?q=LuXuRy+202'
+Require-Text $searchPage 'Luxury Room'
+Require-Text $searchPage 'Room 202'
+if ($searchPage.Contains('Standard Room')) { throw 'Room search returned a non-matching package.' }
+Require-Text (Read-Page 'rooms.php?q=unmatched') '0 rooms found'
+Require-Text (Read-Page 'booking.php') 'Check availability to see matching rooms'
+Require-Text (Read-Page 'reservations.php') 'Recent reservation activity'
+Require-Text (Read-Page 'rooms.php') 'Room directory'
+$page = Read-Page 'guests.php'
 $script:csrf = [regex]::Match($page, 'name="csrf" value="([a-f0-9]+)"').Groups[1].Value
 if (!$script:csrf) { throw 'Missing CSRF field. Check app setup.' }
-
-$guest = @{action='guest';full_name="Integration $ref";email="$ref@example.test"}
-$page = Send-Form ($guest + @{csrf='invalid'}) 'Your form expired.'
-$page = Send-Form $guest 'Guest added.'
-$guestId = Find-Id $page $guest.full_name
-$page = Send-Form @{action='guest';id=$guestId;full_name="Edited $ref";email=$guest.email;phone='09171112222'} 'Guest updated.'
-Require-Text $page "Edited $ref"
-$page = Send-Form $guest 'already in use.'
-Write-Output 'PASS Guest create, list and edit, duplicate email and CSRF handling.'
-
-$number = "T$ref"
-$page = Send-Form @{action='room';room_number=$number;room_type='Standard';capacity='2';nightly_rate='1500.00'} 'Room added.'
-$roomId = Find-Id $page $number
-$page = Send-Form @{action='room';id=$roomId;room_number=$number;room_type='Deluxe';capacity='3';nightly_rate='1700.00'} 'Room updated.'
-Require-Text $page 'PHP 1700.00/night'
-Write-Output 'PASS Room create, list and edit.'
+Write-Output 'PASS Home, booking, reservations, rooms and guests load directly.'
 
 $today = [DateTime]::UtcNow.AddHours(8)
 $arrival = $today.ToString('yyyy-MM-dd')
 $departure = $today.AddDays(2).ToString('yyyy-MM-dd')
 $nextDeparture = $today.AddDays(3).ToString('yyyy-MM-dd')
-$check = "${BaseUrl}?availability=1&arrival=$arrival&departure=$departure&party_size=3"
-[void](Find-Id ((Invoke-WebRequest -Uri $check -WebSession $session).Content) $number)
-$booking = @{action='book';guest_id=$guestId;room_id=$roomId;arrival=$arrival;departure=$departure}
-[void](Send-Form ($booking + @{party_size='4'}) 'Party size must be within room capacity.')
-$invalid = $booking.Clone()
-$invalid.departure = $arrival
-[void](Send-Form ($invalid + @{party_size='2'}) 'departure after arrival.')
-$page = Send-Form ($booking + @{party_size='2'}) 'created and pending confirmation.'
-$first = Find-Booking $page
-$page = (Invoke-WebRequest -Uri $check -WebSession $session).Content
-if ($page -match ('<option value="\d+">' + [regex]::Escape($number))) { throw 'Availability listed an occupied room.' }
-[void](Send-Form ($booking + @{party_size='2'}) 'already reserved')
-[void](Send-Form @{action='status';id=$first;status='checked_in'} 'status change is invalid.')
-Write-Output 'PASS Availability, pending booking, capacity and date validation, overlap rejection and invalid transition.'
 
-$adjacent = $booking.Clone()
-$adjacent.arrival = $departure
-$adjacent.departure = $nextDeparture
-$page = Send-Form ($adjacent + @{party_size='1'}) 'created and pending confirmation.'
-$next = Find-Booking $page
+$guest = @{action='guest';full_name="Integration $ref";email="$ref@example.test"}
+[void](Send-Form ($guest + @{csrf='invalid'}) 'Your form expired.')
+[void](Send-Form $guest 'Guest added.')
+$script:guestId = Find-Id (Check-Stay $arrival $departure '1') $guest.full_name
+$page = Send-Form @{action='guest';id=$guestId;full_name="Edited $ref";email=$guest.email;phone='09171112222'} 'Guest updated.'
+Require-Text $page "Edited $ref"
+[void](Send-Form $guest 'already in use.')
+Write-Output 'PASS Guest create, directory, edit, duplicate email and CSRF handling.'
+
+$number = "T$ref"
+$page = Send-Form @{action='room';room_number=$number;room_type='Courtyard';capacity='2';nightly_rate='1500.00'} 'Room added.'
+$card = [regex]::Matches($page, '(?s)<article class="room-card">.*?</article>') | Where-Object { $_.Value.Contains("Room $number") }
+Require-Text $card.Value 'room-fallback.webp'
+Require-Text $card.Value 'Illustrative photo'
+if ((Invoke-WebRequest -Uri ($BaseUrl + 'room-fallback.webp')).StatusCode -ne 200) { throw 'Room photo fallback unavailable.' }
+$script:roomId = Find-Id (Check-Stay $arrival $departure '2') $number
+$roomEdit = @{csrf=$script:csrf;action='room';id=$roomId;room_number=$number;room_type='Deluxe';capacity='3';nightly_rate='1700.00'}
+$page = (Invoke-WebRequest -Uri ($BaseUrl + "rooms.php?q=$number") -WebSession $session -Method Post -Body $roomEdit).Content
+Require-Text $page 'Room updated.'
+Require-Text $page '1 room found for'
+Require-Text $page 'PHP 1,700.00'
+Write-Output 'PASS Room create, photo fallback, package search, filtered edit and formatted nightly rate.'
+
+$checked = Check-Stay $arrival $departure '3'
+[void](Find-Id $checked $number)
+Require-Text (Check-Stay $arrival $arrival '2') 'departure after arrival.'
+Require-Text (Check-Stay $arrival $departure '255') 'No rooms match these dates and party size.'
+$booking = Checked-Booking $arrival $departure '2'
+$stale = $booking.Clone()
+$stale.party_size = '3'
+[void](Send-Form $stale 'Check availability for these stay details')
+[void](Send-Form (Checked-Booking $arrival $departure '4') 'Party size must be within room capacity.')
+$page = Send-Form $booking 'created and pending confirmation.'
+Require-Text $page 'View reservations'
+$first = Find-Booking $page
+$reservations = Read-Page 'reservations.php'
+Require-Text $reservations ('id="reservation-' + $first + '"')
+Require-Text (Read-Page 'reservations.php') "Edited $ref"
+$page = Check-Stay $arrival $departure '3'
+if ($page -match ('<option value="\d+"(?: selected)?>' + [regex]::Escape($number))) { throw 'Availability listed an occupied room.' }
+[void](Send-Form $booking 'already reserved')
+[void](Send-Form @{action='status';id=$first;status='checked_in'} 'status change is invalid.')
+Write-Output 'PASS Availability, changed criteria, capacity and date validation, overlap rejection, reservation creation and refresh.'
+
+$adjacent = Checked-Booking $departure $nextDeparture '1'
+$next = Find-Booking (Send-Form $adjacent 'created and pending confirmation.')
 [void](Send-Form @{action='status';id=$next;status='confirmed'} 'updated to confirmed.')
 [void](Send-Form @{action='status';id=$next;status='checked_in'} 'Check-in is allowed during the reserved dates.')
 [void](Send-Form @{action='status';id=$next;status='cancelled'} 'updated to cancelled.')
-[void](Find-Booking (Send-Form ($adjacent + @{party_size='1'}) 'created and pending confirmation.'))
+[void](Find-Booking (Send-Form (Checked-Booking $departure $nextDeparture '1') 'created and pending confirmation.'))
 Write-Output 'PASS Adjacent stays, early check-in rejected, cancellation and rebooking.'
 
 [void](Send-Form @{action='status';id=$first;status='confirmed'} 'updated to confirmed.')
 [void](Send-Form @{action='status';id=$first;status='checked_in'} 'updated to checked in.')
 $page = Send-Form @{action='status';id=$first;status='checked_out'} 'updated to checked out.'
-Require-Text $page "#$first · Checked in → Checked out"
+Require-Text ($page -replace '<[^>]+>', '') "#$first · Checked in → Checked out"
 Require-Text $page 'PHP 3,400.00'
-[void](Find-Id ((Invoke-WebRequest -Uri $check -WebSession $session).Content) $number)
-Write-Output 'PASS Confirmation, check-in, checkout, view estimate, audit trigger and room availability after checkout.'
+[void](Find-Id (Check-Stay $arrival $departure '3') $number)
+Write-Output 'PASS Confirmation, check-in, checkout, PHP total, audit history and availability after checkout.'

@@ -8,7 +8,7 @@ The app implements a local front desk for the **Hotel Reservation and Management
 | --- | --- | --- |
 | 1 · Dec 7 | Mapped front desk features to database operations and identified which rules need group review. | Requirements map below |
 | 2 · Dec 9 | Set up the PHP/PDO app, local configuration, and MariaDB/phpMyAdmin install sequence. | [Setup](../README.md), [connection](../app/database.php), [configuration](../config.example.php) |
-| 3 · Dec 11 | Added guest and room creation, listing and editing. Added availability search, reservation creation and reading, and database-backed status updates. | [Front desk](../public/index.php), [application operations](../app/hotel.php) |
+| 3 · Dec 11 | Added guest and room creation, listing and editing. Added availability search, reservation creation and reading, and database-backed status updates. | [Front-desk routes](../app/desk.php), [application operations](../app/hotel.php) |
 | 4 · Dec 13 | Integrated confirmation, cancellation, check-in and check-out. Used prepared statements, a report view, routines, transaction rollback, and audit and validation triggers. | [SQL logic](../database/02_logic.sql), [advanced SQL examples](../database/04_examples.sql) |
 | 5 · Dec 15 | Ran integration checks against the selected server, including the simultaneous-booking case, and prepared repeatable demo and evidence instructions. | [Evidence](test-evidence.md), [test scripts](../tests/) |
 
