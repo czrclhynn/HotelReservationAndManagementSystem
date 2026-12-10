@@ -907,7 +907,7 @@ summary::marker {
     .main-nav {
         display: grid;
         grid-column: 1 / -1;
-        grid-template-columns: repeat(5, auto);
+        grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
         justify-content: space-between;
     }
 
@@ -976,4 +976,28 @@ summary::marker {
     .actions button {
         min-height: 2.75rem;
     }
+}
+
+.account-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+}
+
+.account-photo {
+    display: block;
+    width: 100%;
+    height: clamp(9rem, 22vw, 16rem);
+    object-fit: cover;
+    border-radius: .9rem;
+    margin-bottom: 1rem;
+}
+
+.account-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.account-fields button {
+    justify-self: start;
 }

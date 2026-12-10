@@ -8,5 +8,5 @@ INTO OUTFILE 'hotel_reservation/room_catalogue.csv'
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"' ESCAPED BY '"'
 LINES TERMINATED BY '\r\n'
-FROM rooms
+FROM v_room_catalogue
 ORDER BY room_number;

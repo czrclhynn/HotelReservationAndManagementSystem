@@ -38,13 +38,31 @@ function guestFields(array $guest = []): void
     <?php
 }
 
-function roomFields(array $room = []): void
+function roomFields(array $types, array $room = []): void
 {
     ?>
     <label>Room number<input name="room_number" placeholder="e.g. 101" required maxlength="12" value="<?= h($room['room_number'] ?? '') ?>"></label>
-    <label>Room type<input name="room_type" placeholder="e.g. Deluxe" required maxlength="40" value="<?= h($room['room_type'] ?? '') ?>"></label>
-    <label>Capacity<input name="capacity" type="number" placeholder="e.g. 2" min="1" max="255" required value="<?= h($room['capacity'] ?? '') ?>"></label>
-    <label>Nightly rate (PHP)<input name="nightly_rate" type="number" placeholder="e.g. 1800.00" min="0" max="99999999.99" step="0.01" required value="<?= h($room['nightly_rate'] ?? '') ?>"></label>
+    <label>Room type<select name="room_type_id" required>
+        <option value="">Select room type</option>
+        <?php foreach ($types as $type): ?>
+            <option value="<?= h($type['id']) ?>"<?= ($room['room_type_id'] ?? null) === $type['id'] ? ' selected' : '' ?>><?= h($type['name']) ?></option>
+        <?php endforeach; ?>
+    </select></label>
+    <label>Floor<input name="floor" type="number" min="-32768" max="32767" value="<?= h($room['floor'] ?? '') ?>"></label>
+    <label>Service status<select name="service_status">
+        <option value="available">In service</option>
+        <option value="maintenance"<?= ($room['service_status'] ?? '') === 'maintenance' ? ' selected' : '' ?>>Maintenance</option>
+    </select></label>
+    <?php
+}
+
+function roomTypeFields(array $type = []): void
+{
+    ?>
+    <label>Type name<input name="name" placeholder="e.g. Deluxe" required maxlength="100" value="<?= h($type['name'] ?? '') ?>"></label>
+    <label>Description<input name="description" maxlength="500" value="<?= h($type['description'] ?? '') ?>"></label>
+    <label>Capacity<input name="capacity" type="number" min="1" max="255" required value="<?= h($type['capacity'] ?? '') ?>"></label>
+    <label>Nightly rate (PHP)<input name="nightly_rate" type="number" min="0" max="99999999.99" step="0.01" required value="<?= h($type['nightly_rate'] ?? '') ?>"></label>
     <?php
 }
 

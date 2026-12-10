@@ -14,13 +14,15 @@
 <section class="panel" aria-labelledby="select-title">
     <h2 id="select-title">2. Create reservation</h2>
     <?php if (!$checked || $proof === null): ?>
-        <p class="empty">Check availability to see matching rooms and select a guest.</p>
+        <p class="empty">Check availability to see matching rooms.</p>
     <?php else: ?>
         <p id="availability-result" class="availability-result" role="status"><?= count($available) ?> matching room<?= count($available) === 1 ? '' : 's' ?>.</p>
         <p id="availability-stale" class="flash error" role="status" hidden>Stay details changed. Check availability again to choose a room.</p>
         <?php if (!$available): ?>
             <p class="empty" data-checked-result>No rooms match these dates and party size.</p>
-        <?php elseif (!$guests): ?>
+        <?php elseif (!$user): ?>
+            <p class="empty" data-checked-result><a href="account.php?next=booking">Sign in or create an account</a> to book a room.</p>
+        <?php elseif ($isAdmin && !$guests): ?>
             <p class="empty" data-checked-result><a href="guests.php">Add a guest</a> before creating a reservation.</p>
         <?php else: ?>
             <?php $selections = $flash[2] ?? []; ?>
@@ -37,12 +39,14 @@
                             <option value="<?= h($room['id']) ?>"<?= h($selections['room_id'] ?? '') === h($room['id']) ? ' selected' : '' ?>><?= h($room['room_number']) ?> · <?= h($room['room_type']) ?> (max <?= h($room['capacity']) ?>, <?= h(peso($room['nightly_rate'])) ?>)</option>
                         <?php endforeach; ?>
                     </select></label>
+                    <?php if ($isAdmin): ?>
                     <label>Guest<select name="guest_id" required>
                         <option value="">Select guest</option>
                         <?php foreach ($guests as $guest): ?>
                             <option value="<?= h($guest['id']) ?>"<?= h($selections['guest_id'] ?? '') === h($guest['id']) ? ' selected' : '' ?>><?= h($guest['full_name']) ?> (<?= h($guest['email']) ?>)</option>
                         <?php endforeach; ?>
                     </select></label>
+                    <?php endif; ?>
                     <button type="submit"><span class="button-label">Create reservation</span></button>
                 </fieldset>
             </form>

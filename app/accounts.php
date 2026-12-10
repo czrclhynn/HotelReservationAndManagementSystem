@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+function signedInUser(PDO $db): ?array
+{
+    if (!isset($_SESSION['user_id'])) {
+        return null;
+    }
+    $query = $db->prepare('SELECT id, role, guest_id, full_name FROM users WHERE id = ?');
+    $query->execute([$_SESSION['user_id']]);
+    return $query->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+function startAccountSession(int $id): void
+{
+    session_regenerate_id(true);
+    $_SESSION = ['user_id' => $id, 'csrf' => bin2hex(random_bytes(32))];
+}
+
+function signIn(PDO $db, array $input): void
+{
+    $email = fieldText($input, 'email', 'Email', 254);
+    $password = $input['password'] ?? '';
+    $query = $db->prepare('SELECT id, password_hash FROM users WHERE email = ?');
+    $query->execute([$email]);
+    $account = $query->fetch(PDO::FETCH_ASSOC);
+    $hash = $account['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
+    if (!is_string($password) || strlen($password) > 72 || str_contains($password, "\0")
+        || !password_verify($password, $hash) || !$account) {
+        throw new InvalidArgumentException('Email or password is incorrect.');
+    }
+    startAccountSession((int) $account['id']);
+}
+
+function accountPasswordHash(mixed $password): string
+{
+    if (!is_string($password) || strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0")) {
+        throw new InvalidArgumentException('Use a password between 12 and 72 bytes.');
+    }
+    return password_hash($password, PASSWORD_DEFAULT);
+}
+
+function registerGuest(PDO $db, array $input): void
+{
+    $hash = accountPasswordHash($input['password'] ?? null);
+    $db->beginTransaction();
+    try {
+        saveGuest($db, $input);
+        $guestId = (int) $db->lastInsertId();
+        $query = $db->prepare('INSERT INTO users (email, full_name, password_hash, role, guest_id)
+            SELECT email, full_name, ?, \'guest\', id FROM guests WHERE id = ?');
+        $query->execute([$hash, $guestId]);
+        $id = (int) $db->lastInsertId();
+        $db->commit();
+    } catch (Throwable $error) {
+        $db->rollBack();
+        throw $error;
+    }
+    startAccountSession($id);
+}
+
+const PAYMENT_METHODS = ['card' => 'Card', 'cash' => 'Cash', 'bank_transfer' => 'Bank transfer'];
+
+function recordMockPayment(PDO $db, array $input, array $actor): string
+{
+    $id = fieldInt($input, 'reservation_id', 'reservation');
+    $amount = fieldText($input, 'amount', 'Amount', 17);
+    $method = $input['method'] ?? '';
+    $status = $input['outcome'] ?? '';
+    $token = $input['request_token'] ?? '';
+    if (!preg_match('/^[0-9]{1,14}(?:\.[0-9]{1,2})?$/D', $amount)
+        || !is_string($method) || !isset(PAYMENT_METHODS[$method])
+        || !in_array($status, ['success', 'failed'], true)
+        || !is_string($token) || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+        throw new InvalidArgumentException('Enter a valid amount, method and mock outcome.');
+    }
+    $query = $db->prepare('CALL record_mock_payment(?, ?, ?, ?, ?, ?)');
+    $query->execute([$actor['id'], $id, $token, $amount, $method, $status]);
+    $query->closeCursor();
+    return $status === 'success' ? 'Mock payment recorded.' : 'Mock payment failure recorded.';
+}
+
+function paymentRecords(PDO $db, ?int $guestId): array
+{
+    $query = $db->prepare('SELECT p.id, p.reservation_id, p.amount, p.method, p.status, p.paid_at, g.full_name
+        FROM payments AS p JOIN reservations AS r ON r.id = p.reservation_id
+        JOIN guests AS g ON g.id = r.guest_id
+        WHERE (? IS NULL OR r.guest_id = ?) ORDER BY p.id DESC');
+    $query->execute([$guestId, $guestId]);
+    return $query->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function paymentBalances(PDO $db, ?int $guestId): array
+{
+    $query = $db->prepare("SELECT r.id, r.room_number, r.guest_name,
+        r.estimated_stay_total - COALESCE(SUM(p.amount), 0) AS balance
+        FROM v_reservation_report AS r
+        LEFT JOIN payments AS p ON p.reservation_id = r.id AND p.status = 'success'
+        WHERE r.status <> 'cancelled' AND (? IS NULL OR r.guest_id = ?)
+        GROUP BY r.id, r.room_number, r.guest_name, r.estimated_stay_total
+        HAVING balance > 0 ORDER BY r.id DESC");
+    $query->execute([$guestId, $guestId]);
+    return $query->fetchAll(PDO::FETCH_ASSOC);
+}

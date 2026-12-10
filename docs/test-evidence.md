@@ -1,5 +1,16 @@
 # Developer test evidence
 
+## Guest portal and room catalogue upgrade
+
+On **December 10, 2026 (Asia/Manila)**, the workflow suite and the simultaneous-booking test passed against a disposable MariaDB schema after applying the portal migration twice. The original demo reservation retained its two audit entries.
+
+| Area | Observed result |
+| --- | --- |
+| Accounts and access | Staff could manage guest records and room types. A newly registered guest could book under their own guest record and could only see their own reservations. Guest requests to the staff directory and to change reservation status returned HTTP 403. |
+| Rooms and availability | A custom room type used the fallback photo. Room edits preserved the search filter, and a shared type change updated capacity and price. Maintenance excluded the room from availability. |
+| Payments | A booking owner recorded both a failed and a successful mock payment. A failed payment left the balance intact. Replaying a successful request did not create a duplicate. The database rejected another guest’s booking and amounts above the balance. Staff could see the payment history. |
+| Reservation lifecycle | Confirmation, cancellation, check-in, checkout, overlap prevention, and the audit history still passed. Two simultaneous booking sessions produced one reservation and one audit entry. |
+
 The latest application and concurrency checks passed on **December 7, 2026 (Asia/Manila)** using XAMPP PHP **8.2.12**, MariaDB **10.4.32** and PowerShell 7. The tests installed the schema, routines and demo data in a temporary database on the local server. The app used a temporary account with the same grants as `hotel_app`. All test records were fictional.
 
 ## Latest application and integration checks
@@ -37,7 +48,8 @@ These checks were recorded against the original database implementation. The lat
 3. In the second terminal, run the HTTP workflow suite using PowerShell 7.
 
    ```powershell
-   pwsh -NoProfile -File tests/workflows.ps1
+   $env:HOTEL_TEST_ADMIN_PASSWORD = Read-Host 'Test admin password' -MaskInput
+   pwsh -NoProfile -File tests/workflows.ps1 -AdminEmail desk@example.test
    ```
 
 4. Run the two-session verifier and the administrative checks using the [DBA procedures](dba-operations.md). Reservation IDs and row counts vary by run.

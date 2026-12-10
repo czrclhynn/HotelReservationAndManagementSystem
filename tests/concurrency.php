@@ -48,7 +48,8 @@ $lockWaits = $monitor->prepare('
 $db = connectDatabase();
 $gateId = (int) $db->query('SELECT CONNECTION_ID()')->fetchColumn();
 $ref = bin2hex(random_bytes(4));
-saveRoom($db, ['room_number' => "R$ref", 'room_type' => 'Concurrency demo', 'capacity' => 2, 'nightly_rate' => '1000']);
+saveRoomType($db, ['name' => "Concurrency $ref", 'capacity' => 2, 'nightly_rate' => '1000']);
+saveRoom($db, ['room_number' => "R$ref", 'room_type_id' => $db->lastInsertId(), 'service_status' => 'available']);
 $room = (int) $db->lastInsertId();
 $guests = [];
 foreach ([1, 2] as $number) {

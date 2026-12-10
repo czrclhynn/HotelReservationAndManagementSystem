@@ -1,3 +1,12 @@
+<?php
+$navigation = DESK_PAGES;
+if (!$isAdmin) {
+    unset($navigation['guests']);
+}
+if (!$user) {
+    unset($navigation['payments']);
+}
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,7 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $page === 'home' ? '' : h(DESK_PAGES[$page][1]) . ' | ' ?>Hotel Reservation Desk</title>
     <link rel="stylesheet" href="style.css">
-    <?php if ($page === 'booking' && !$unavailable): ?><script src="booking.js" defer></script><?php endif; ?>
+    <?php if ($page === 'booking' && !$unavailable && !$accessMessage): ?><script src="booking.js" defer></script><?php endif; ?>
 </head>
 <body class="<?= $page === 'home' ? 'home-page' : 'task-page' ?>">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -20,8 +29,8 @@
                 <button type="submit">Search</button>
             </form>
             <nav class="main-nav" aria-label="Main">
-                <?php foreach (DESK_PAGES as $key => [$url, $label]): ?>
-                    <a href="<?= h($url) ?>"<?= $key === $page ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
+                <?php foreach ($navigation as $key => [$url, $label]): ?>
+                    <a href="<?= h($url) ?>"<?= $key === $page ? ' aria-current="page"' : '' ?>><?= h($key === 'account' && $user ? 'Account' : $label) ?></a>
                 <?php endforeach; ?>
             </nav>
         </div>
@@ -43,6 +52,11 @@
             <p>Check that MariaDB is running and that the local database configuration is correct.</p>
             <a class="button-link" href="<?= h(DESK_PAGES[$page][0]) ?>">Try again</a>
         </section>
+    <?php elseif ($accessMessage): ?>
+        <section class="panel">
+            <p><?= h($accessMessage) ?></p>
+            <?php if (!$user): ?><a class="button-link" href="account.php">Sign in</a><?php endif; ?>
+        </section>
     <?php else: ?>
         <?php require __DIR__ . '/' . $page . '.php'; ?>
     <?php endif; ?>
@@ -51,8 +65,8 @@
     <div class="wrap footer-content">
         <a class="footer-brand" href="./">Hotel Reservation Desk</a>
         <nav aria-label="Footer">
-            <?php foreach (DESK_PAGES as $key => [$url, $label]): ?>
-                <a href="<?= h($url) ?>"<?= $key === $page ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
+            <?php foreach ($navigation as $key => [$url, $label]): ?>
+                <a href="<?= h($url) ?>"<?= $key === $page ? ' aria-current="page"' : '' ?>><?= h($key === 'account' && $user ? 'Account' : $label) ?></a>
             <?php endforeach; ?>
         </nav>
     </div>

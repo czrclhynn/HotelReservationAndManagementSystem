@@ -77,22 +77,66 @@ function saveGuest(PDO $db, array $input): string
 function saveRoom(PDO $db, array $input): string
 {
     $number = fieldText($input, 'room_number', 'Room number', 12);
-    $type = fieldText($input, 'room_type', 'Room type', 40);
+    $type = fieldInt($input, 'room_type_id', 'room type');
+    $service = $input['service_status'] ?? '';
+    $floorInput = $input['floor'] ?? '';
+    $floor = $floorInput === '' ? null : filter_var($floorInput, FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => -32768, 'max_range' => 32767]]);
+    if ($floor === false || !in_array($service, ['available', 'maintenance'], true)) {
+        throw new InvalidArgumentException('Enter a valid floor and room service status.');
+    }
+    if (!isset($input['id'])) {
+        $db->prepare('INSERT INTO rooms (room_number, room_type_id, floor, service_status) VALUES (?, ?, ?, ?)')
+            ->execute([$number, $type, $floor, $service]);
+        return 'Room added.';
+    }
+
+    $id = fieldInt($input, 'id', 'room');
+    $db->beginTransaction();
+    try {
+        $lock = $db->prepare('SELECT id FROM rooms WHERE id = ? FOR UPDATE');
+        $lock->execute([$id]);
+        if (!$lock->fetchColumn()) {
+            throw new InvalidArgumentException('The selected room does not exist.');
+        }
+        $lock->closeCursor();
+        if ($service === 'maintenance') {
+            $occupied = $db->prepare("SELECT id FROM reservations WHERE room_id = ? AND status = 'checked_in' LIMIT 1 FOR UPDATE");
+            $occupied->execute([$id]);
+            if ($occupied->fetchColumn()) {
+                throw new InvalidArgumentException('Check out the current guest before placing this room in maintenance.');
+            }
+            $occupied->closeCursor();
+        }
+        $db->prepare('UPDATE rooms SET room_number = ?, room_type_id = ?, floor = ?, service_status = ? WHERE id = ?')
+            ->execute([$number, $type, $floor, $service, $id]);
+        $db->commit();
+        return 'Room updated.';
+    } catch (Throwable $error) {
+        $db->rollBack();
+        throw $error;
+    }
+}
+
+function saveRoomType(PDO $db, array $input): string
+{
+    $name = fieldText($input, 'name', 'Type name', 100);
+    $description = fieldText($input, 'description', 'Description', 500, false);
     $capacity = fieldInt($input, 'capacity', 'capacity', 255);
     $rate = fieldText($input, 'nightly_rate', 'Nightly rate', 11);
     if (!preg_match('/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/D', $rate)) {
         throw new InvalidArgumentException('Enter a nightly rate from 0.00 to 99999999.99.');
     }
-    $values = [$number, $type, $capacity, $rate];
+    $values = [$name, $description, $capacity, $rate];
     if (isset($input['id'])) {
-        $values[] = fieldInt($input, 'id', 'room');
-        $db->prepare('UPDATE rooms SET room_number = ?, room_type = ?, capacity = ?, nightly_rate = ? WHERE id = ?')
+        $values[] = fieldInt($input, 'id', 'room type');
+        $db->prepare('UPDATE room_types SET name = ?, description = ?, capacity = ?, nightly_rate = ? WHERE id = ?')
             ->execute($values);
-        return 'Room updated.';
+        return 'Room type updated.';
     }
-    $db->prepare('INSERT INTO rooms (room_number, room_type, capacity, nightly_rate) VALUES (?, ?, ?, ?)')
+    $db->prepare('INSERT INTO room_types (name, description, capacity, nightly_rate) VALUES (?, ?, ?, ?)')
         ->execute($values);
-    return 'Room added.';
+    return 'Room type added.';
 }
 
 function availableRooms(PDO $db, array $input): array
@@ -101,8 +145,8 @@ function availableRooms(PDO $db, array $input): array
     $party = fieldInt($input, 'party_size', 'party size', 255);
     $query = $db->prepare("
         SELECT rm.id, rm.room_number, rm.room_type, rm.capacity, rm.nightly_rate
-        FROM rooms AS rm
-        WHERE rm.capacity >= ? AND NOT EXISTS (
+        FROM v_room_catalogue AS rm
+        WHERE rm.service_status = 'available' AND rm.capacity >= ? AND NOT EXISTS (
             SELECT 1 FROM reservations AS r
             WHERE r.room_id = rm.id AND r.status IN ('pending', 'confirmed', 'checked_in')
               AND r.arrival < ? AND r.departure > ?
@@ -144,7 +188,7 @@ function databaseMessage(PDOException $error): string
     return match ($error->errorInfo[0] ?? '') {
         '45000' => $error->errorInfo[2],
         '23000' => match ((int) ($error->errorInfo[1] ?? 0)) {
-            1062 => 'That email address or room number is already in use.',
+            1062 => 'That email address, room number or room type name is already in use.',
             1452 => 'The selected record no longer exists.',
             default => 'The database rejected the change because it violates a data constraint.',
         },

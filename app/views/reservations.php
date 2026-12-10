@@ -23,7 +23,7 @@
                     <td role="cell" class="reservation-status"><span class="status <?= h($reservation['status']) ?>"><?= h(STATUS_LABELS[$reservation['status']]) ?></span></td>
                     <td role="cell" class="reservation-actions">
                         <div class="actions"><?php
-                            foreach (STATUS_ACTIONS[$reservation['status']] ?? [] as $target => $label): ?>
+                            foreach (($isAdmin ? STATUS_ACTIONS[$reservation['status']] ?? [] : []) as $target => $label): ?>
                                 <form method="post" action="reservations.php">
                                     <?php csrf(); ?><input type="hidden" name="action" value="status">
                                     <input type="hidden" name="id" value="<?= h($reservation['id']) ?>">
@@ -38,6 +38,7 @@
             </tbody>
         </table>
     </div>
+    <?php if ($isAdmin): ?>
     <details class="activity">
         <summary>Recent reservation activity</summary>
         <ul>
@@ -47,4 +48,5 @@
             <?php if (!$audit): ?><li>No status activity yet.</li><?php endif; ?>
         </ul>
     </details>
+    <?php endif; ?>
 </section>
