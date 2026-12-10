@@ -48,7 +48,7 @@ The local demo includes 48 rooms across four floors and five room types. Payment
 
 | Name | Role | Contributions |
 | --- | --- | --- |
-| Czercie Lhyanne Basco | **Full-Stack Developer** | UI/UX, PHP application development, database integration, and end-to-end QA |
+| Czercie Lhyanne Basco | Full-Stack Developer | UI/UX, PHP application development, database integration, and end-to-end QA |
 | Mark Janel Cortas | Database Architect | Schema design, table relationships, constraints, and data dictionary |
 | Troy Lauren Lazaro | Business Analyst | Hotel workflows, requirements, business rules, and process diagrams |
 | Geena Mae Nuesca | Documentation | Project documentation, SQL and testing evidence, and final submission assembly |
