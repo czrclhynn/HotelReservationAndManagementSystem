@@ -100,3 +100,55 @@ function roomDirectoryUrl(string $search): string
 {
     return $search === '' ? 'rooms.php' : 'rooms.php?' . http_build_query(['q' => $search]);
 }
+
+/** Slices rows for the current ?page= and returns [rows, pager]. */
+function paginate(array $rows, int $perPage): array
+{
+    $total = count($rows);
+    $pages = max(1, (int) ceil($total / $perPage));
+    $current = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+    return [array_slice($rows, ($current - 1) * $perPage, $perPage),
+        ['page' => $current, 'pages' => $pages, 'total' => $total, 'from' => $total ? ($current - 1) * $perPage + 1 : 0,
+         'to' => min($total, $current * $perPage)]];
+}
+
+function pager(array $pager): void
+{
+    $query = $_GET;
+    unset($query['page'], $query['edit']);
+    $link = static fn (int $n): string => '?' . http_build_query($query + ['page' => $n]);
+    ?>
+    <nav class="pager" aria-label="Pages">
+        <span class="num">Showing <?= h($pager['from']) ?>–<?= h($pager['to']) ?> of <?= h($pager['total']) ?></span>
+        <?php if ($pager['pages'] > 1): ?>
+            <?php if ($pager['page'] > 1): ?><a href="<?= h($link($pager['page'] - 1)) ?>">Prev</a><?php endif; ?>
+            <?php for ($n = 1; $n <= $pager['pages']; $n++): ?>
+                <a href="<?= h($link($n)) ?>"<?= $n === $pager['page'] ? ' aria-current="page"' : '' ?>><?= $n ?></a>
+            <?php endfor; ?>
+            <?php if ($pager['page'] < $pager['pages']): ?><a href="<?= h($link($pager['page'] + 1)) ?>">Next</a><?php endif; ?>
+        <?php endif; ?>
+    </nav>
+    <?php
+}
+
+function pill(string $status): string
+{
+    $labels = STATUS_LABELS + ['available' => 'Available', 'occupied' => 'Occupied', 'maintenance' => 'Maintenance',
+        'success' => 'Success', 'failed' => 'Failed'];
+    return '<span class="pill ' . h($status) . '">' . h(strtoupper($labels[$status] ?? $status)) . '</span>';
+}
+
+function statusActions(array $reservation, string $returnTo = '', bool $cancelOnly = false): void
+{
+    foreach (STATUS_ACTIONS[$reservation['status']] ?? [] as $target => $label):
+        if ($cancelOnly && $target !== 'cancelled') {
+            continue;
+        } ?>
+        <form method="post" action="reservations.php" class="inline">
+            <?php csrf(); ?><input type="hidden" name="action" value="status">
+            <input type="hidden" name="id" value="<?= h($reservation['id']) ?>">
+            <?php if ($returnTo !== ''): ?><input type="hidden" name="return" value="<?= h($returnTo) ?>"><?php endif; ?>
+            <button type="submit" class="<?= $target === 'cancelled' ? 'secondary ' : '' ?>small" name="status" value="<?= h($target) ?>"><?= h($label) ?></button>
+        </form>
+    <?php endforeach;
+}

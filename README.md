@@ -30,7 +30,11 @@ Copy-Item config.example.php config.local.php # Fresh installations only
 & C:\xampp\php\php.exe -S 127.0.0.1:8080 -t public
 ```
 
-5. In a second PowerShell window, create the first staff account from the project root, using a unique email and a password of at least 12 bytes. Sign in with it at [the local front desk](http://127.0.0.1:8080/account.php). Guests register in the app using an email that does not already belong to a guest record. For a fresh database without demo data, create a room type before adding a room.
+5. Import [08_rooms_and_demo_staff.sql](database/08_rooms_and_demo_staff.sql) to load the 48-room inventory (five room types over four floors) and an optional **demo-only** staff account, `frontdesk@hotel.test` / `DeskDemo-2026!`. Delete or re-password that account before any real use.
+
+   Pages: `staff-login.php` (staff), `signin.php` and `register.php` (guests), `audit.php` (staff audit log).
+
+6. In a second PowerShell window, create the first staff account from the project root, using a unique email and a password of at least 12 bytes. Sign in with it at [the staff sign-in page](http://127.0.0.1:8080/staff-login.php). Guests register in the app using an email that does not already belong to a guest record. For a fresh database without demo data, create a room type before adding a room.
 
 ```powershell
 Read-Host 'Staff password' -MaskInput | & C:\xampp\php\php.exe scripts/create-admin.php desk@example.test 'Front desk'
@@ -49,7 +53,7 @@ Use your configured port for these commands. Create the app account before apply
 
 ## Demo and team handoff
 
-- **Front desk demo.** Add or edit a guest and room. Search availability for a stay starting today, book, confirm, check in and check out. Create a second booking and cancel it to show that its dates become available again. Open **Recent reservation activity** to see the audit events.
+- **Front desk demo.** Add or edit a guest and room. Search availability for a stay starting today, book, confirm, check in and check out. Create a second booking and cancel it to show that its dates become available again. Open **Audit Log** to see the audit events.
 - **Guest demo.** Create a guest account, book a room and open Payments to simulate a successful or failed payment. Successful entries reduce the balance. All payments are fictional. To protect past bookings, registration does not claim existing staff-created guest records by email. Pending holds stay active for their booked dates until staff cancel them or complete the stay.
 - **Developer sprints and next steps for each teammate.** [Team handoff](docs/team-handoff.md)
 - **Backup, restore, concurrency and CSV export.** [DBA procedures](docs/dba-operations.md)

@@ -9,8 +9,8 @@ const STATUS_LABELS = [
 
 const STATUS_ACTIONS = [
     'pending' => ['confirmed' => 'Confirm', 'cancelled' => 'Cancel'],
-    'confirmed' => ['checked_in' => 'Check in', 'cancelled' => 'Cancel'],
-    'checked_in' => ['checked_out' => 'Check out'],
+    'confirmed' => ['checked_in' => 'Check In Guest', 'cancelled' => 'Cancel'],
+    'checked_in' => ['checked_out' => 'Check Out Guest'],
 ];
 
 function fieldText(array $input, string $key, string $label, int $limit, bool $required = true): string
@@ -170,10 +170,18 @@ function createReservation(PDO $db, array $input): string
     return "Reservation #$id created and pending confirmation.";
 }
 
-function changeStatus(PDO $db, array $input): string
+function changeStatus(PDO $db, array $input, ?array $actor = null): string
 {
     $id = fieldInt($input, 'id', 'reservation');
     $status = $input['status'] ?? '';
+    if (($actor['role'] ?? '') === 'guest') {
+        // Guests may only cancel their own reservation; staff run every other transition.
+        $own = $db->prepare('SELECT 1 FROM reservations WHERE id = ? AND guest_id = ?');
+        $own->execute([$id, $actor['guest_id']]);
+        if ($status !== 'cancelled' || !$own->fetchColumn()) {
+            throw new InvalidArgumentException('You can only cancel your own reservations.');
+        }
+    }
     if (!is_string($status) || $status === 'pending' || !isset(STATUS_LABELS[$status])) {
         throw new InvalidArgumentException('Choose a valid reservation action.');
     }

@@ -18,17 +18,22 @@ function startAccountSession(int $id): void
     $_SESSION = ['user_id' => $id, 'csrf' => bin2hex(random_bytes(32))];
 }
 
-function signIn(PDO $db, array $input): void
+function signIn(PDO $db, array $input, ?string $requiredRole = null): void
 {
     $email = fieldText($input, 'email', 'Email', 254);
     $password = $input['password'] ?? '';
-    $query = $db->prepare('SELECT id, password_hash FROM users WHERE email = ?');
+    $query = $db->prepare('SELECT id, role, password_hash FROM users WHERE email = ?');
     $query->execute([$email]);
     $account = $query->fetch(PDO::FETCH_ASSOC);
     $hash = $account['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
     if (!is_string($password) || strlen($password) > 72 || str_contains($password, "\0")
         || !password_verify($password, $hash) || !$account) {
         throw new InvalidArgumentException('Email or password is incorrect.');
+    }
+    if ($requiredRole !== null && $account['role'] !== $requiredRole) {
+        throw new InvalidArgumentException($requiredRole === 'admin'
+            ? 'This sign-in is for hotel staff only. Guests: use guest sign-in.'
+            : 'Staff accounts sign in on the staff sign-in page.');
     }
     startAccountSession((int) $account['id']);
 }
@@ -44,6 +49,9 @@ function accountPasswordHash(mixed $password): string
 function registerGuest(PDO $db, array $input): void
 {
     $hash = accountPasswordHash($input['password'] ?? null);
+    if (array_key_exists('password_confirm', $input) && $input['password_confirm'] !== $input['password']) {
+        throw new InvalidArgumentException('The two passwords do not match.');
+    }
     $db->beginTransaction();
     try {
         saveGuest($db, $input);
