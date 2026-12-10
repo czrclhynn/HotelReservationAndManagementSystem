@@ -3,16 +3,14 @@
 $nights = $proof !== null ? max(1, (int) round((strtotime($booking['departure']) - strtotime($booking['arrival'])) / 86400)) : 0;
 $selections = $flash[2] ?? [];
 ?>
-<form id="availability-form" method="get" action="<?= h($bookingBase) ?>" class="stack" data-submitting="Searching…">
-    <input type="hidden" name="availability" value="1">
-    <section class="panel">
-        <h2>Room &amp; dates</h2>
-        <div class="fields inline-fields">
-            <?php stayFields($booking, $proof !== null); ?>
-            <button type="submit" class="secondary"><span class="button-label">Search Availability</span></button>
-        </div>
-    </section>
-</form>
+<section class="panel" aria-labelledby="stay-title">
+    <h2 id="stay-title">1. Check availability</h2>
+    <form id="availability-form" method="get" action="<?= h($bookingBase) ?>" class="availability" data-submitting="Searching…">
+        <input type="hidden" name="availability" value="1">
+        <?php stayFields($booking, $proof !== null); ?>
+        <button type="submit"><span class="button-label">Search Availability</span> <span class="button-arrow" aria-hidden="true">&rarr;</span></button>
+    </form>
+</section>
 
 <?php if ($checked && $proof !== null): ?>
 <form id="reservation-form" method="post" action="booking.php" class="stack" data-submitting="Confirming…">
@@ -21,7 +19,7 @@ $selections = $flash[2] ?? [];
     <input type="hidden" name="availability_proof" value="<?= h($proof) ?>">
     <?php foreach ($booking as $key => $value): ?><input type="hidden" name="<?= h($key) ?>" value="<?= h($value) ?>"><?php endforeach; ?>
     <section class="panel">
-        <h2>Available rooms <span class="count num"><?= count($available) ?> found · <?= h($nights) ?> night<?= $nights === 1 ? '' : 's' ?></span></h2>
+        <h2>2. Select a room <span class="count num"><?= count($available) ?> found · <?= h($nights) ?> night<?= $nights === 1 ? '' : 's' ?></span></h2>
         <p id="availability-stale" class="flash error" role="status" hidden>Stay details changed. Search again to choose a room.</p>
         <?php if (!$available): ?>
             <p class="empty" data-checked-result>No rooms match these dates and party size.</p>
@@ -47,7 +45,7 @@ $selections = $flash[2] ?? [];
     </section>
     <?php if ($available && !($isAdmin && !$guests)): ?>
     <section class="panel" data-checked-result>
-        <h2>Guest &amp; confirmation</h2>
+        <h2>3. Confirm booking</h2>
         <div class="fields inline-fields">
             <?php if ($isAdmin): ?>
                 <label>Find guest<input type="search" id="guest-filter" placeholder="Name or email" autocomplete="off"></label>
@@ -67,5 +65,5 @@ $selections = $flash[2] ?? [];
     <?php endif; ?>
 </form>
 <?php elseif (!$checked): ?>
-<p class="empty">Choose arrival, departure and party size, then search to see matching rooms.</p>
+<section class="panel"><h2>2. Select a room</h2><p class="empty">Search availability to see matching rooms.</p></section>
 <?php endif; ?>

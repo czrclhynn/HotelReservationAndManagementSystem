@@ -1,11 +1,15 @@
 <?php showFlash($flash); ?>
 <section class="panel auth-panel">
+    <img class="account-photo" src="garden-reception.webp" alt="" width="1280" height="720">
     <h2>Front desk sign-in</h2>
     <form method="post" action="staff-login.php" class="fields">
         <?php csrf(); ?>
-        <label>Staff email<input type="email" name="email" autocomplete="username" required maxlength="254"></label>
+        <?php authIdentityFields(false, true); ?>
         <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
         <button type="submit">Sign In to Desk</button>
     </form>
-    <p class="hint">Authorized staff only. Staff accounts are issued by the administrator. Not staff? <a href="signin.php">Guest sign-in</a>.</p>
+    <p class="hint">Staff accounts are issued by the hotel administrator.</p>
+    <div class="auth-alternatives">
+        <a class="button-link auth-secondary" href="signin.php">Guest sign-in</a>
+    </div>
 </section>

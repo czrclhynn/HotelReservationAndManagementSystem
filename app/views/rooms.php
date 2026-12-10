@@ -26,17 +26,18 @@
     </form>
     <p class="room-search-result num"><?= h($pager['total']) ?> <?= $pager['total'] === 1 ? 'room' : 'rooms' ?> found<?= $roomSearch !== '' ? ' for “' . h($roomSearch) . '”' : '' ?>.</p>
     <div class="table-frame"><table>
-        <thead><tr><th scope="col">Room</th><th scope="col">Type</th><th scope="col" class="r">Floor</th><th scope="col" class="r">Max guests</th><th scope="col" class="r">Rate / night (PHP)</th><th scope="col">Status</th><?php if ($isAdmin): ?><th scope="col"><span class="visually-hidden">Action</span></th><?php endif; ?></tr></thead>
+        <thead><tr><th scope="col">Sample photo</th><th scope="col">Room</th><th scope="col">Type</th><th scope="col" class="r">Floor</th><th scope="col" class="r">Max guests</th><th scope="col" class="r">Rate / night (PHP)</th><th scope="col">Status</th><?php if ($isAdmin): ?><th scope="col"><span class="visually-hidden">Action</span></th><?php endif; ?></tr></thead>
         <tbody>
         <?php foreach ($rooms as $room): ?>
             <tr>
-                <td class="num"><?= h($room['room_number']) ?></td><td><?= h($room['room_type']) ?></td>
+                <td><img class="thumb" src="<?= h(roomPhoto($room['room_type'])) ?>" alt="" width="96" height="64" loading="lazy" decoding="async"></td>
+                <td class="num"><?= h($room['room_number']) ?></td><td><?= h(roomPackage($room['room_type'])) ?></td>
                 <td class="num r"><?= h($room['floor'] ?? '—') ?></td><td class="num r"><?= h($room['capacity']) ?></td>
                 <td class="num r"><?= h(number_format((float) $room['nightly_rate'], 2)) ?></td><td><?= pill($room['room_status']) ?></td>
                 <?php if ($isAdmin): ?><td><a class="button-link secondary small" href="<?= h('rooms.php?' . http_build_query(['edit' => $room['id']])) ?>">Edit</a></td><?php endif; ?>
             </tr>
         <?php endforeach; ?>
-        <?php if (!$rooms): ?><tr><td colspan="<?= $isAdmin ? 7 : 6 ?>" class="empty-cell">No rooms match these filters.</td></tr><?php endif; ?>
+        <?php if (!$rooms): ?><tr><td colspan="<?= $isAdmin ? 8 : 7 ?>" class="empty-cell">No rooms match these filters.</td></tr><?php endif; ?>
         </tbody>
     </table></div>
     <?php pager($pager); ?>

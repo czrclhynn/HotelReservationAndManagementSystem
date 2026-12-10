@@ -29,6 +29,21 @@ function showFlash(?array $flash, bool $booking = false): void
     <?php endif;
 }
 
+function authIdentityFields(bool $registration, bool $staff = false): void
+{
+    $required = $registration ? ' required' : '';
+    ?>
+    <div class="auth-identity">
+        <label>Last Name<input name="last_name" autocomplete="family-name" maxlength="119"<?= $required ?>></label>
+        <label>First Name<input name="first_name" autocomplete="given-name" maxlength="119"<?= $required ?>></label>
+        <label>Email<input type="email" name="email" autocomplete="<?= $registration ? 'email' : 'username' ?>" required maxlength="254"></label>
+        <label>Contact number<input type="tel" name="phone" autocomplete="tel" maxlength="30"<?= $required ?><?= $staff ? ' aria-describedby="staff-contact-note"' : '' ?>></label>
+    </div>
+    <?php if (!$registration): ?>
+        <p class="hint"<?= $staff ? ' id="staff-contact-note"' : '' ?>>Use your email and password to sign in. Name and contact are optional<?= $staff ? '. Leave contact blank if your staff account has no number on file.' : ' and must match your guest record when entered.' ?></p>
+    <?php endif;
+}
+
 function guestFields(array $guest = []): void
 {
     ?>
@@ -91,6 +106,8 @@ function roomPackage(string $type): string
     return match (strtolower(trim($type))) {
         'standard' => 'Standard Room',
         'deluxe' => 'Luxury Room',
+        'twin' => 'Twin Room',
+        'suite' => 'Suite',
         'family' => 'Family Room',
         default => $type,
     };

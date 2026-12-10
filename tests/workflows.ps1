@@ -55,6 +55,8 @@ function Checked-Booking([string]$Arrival, [string]$Departure, [string]$PartySiz
 $ref = [guid]::NewGuid().ToString('N').Substring(0,8)
 $homePage = Read-Page
 Require-Text $homePage 'Room types'
+Require-Text $homePage 'A warm welcome starts here.'
+Require-Text $homePage 'Illustrative photo'
 Require-Text $homePage 'Staff sign-in'
 Require-Text (Read-Page 'signin.php') 'Guest sign-in'
 Require-Text (Read-Page 'register.php') 'Create a guest account'
@@ -62,6 +64,8 @@ Require-Text (Read-Page 'staff-login.php') 'Front desk sign-in'
 if ($homePage.Contains('method="post"')) { throw 'The home page unexpectedly contains a management form.' }
 $searchPage = Read-Page 'rooms.php?q=DeLuXe+202'
 Require-Text $searchPage '>202<'
+Require-Text $searchPage 'room-deluxe.webp'
+Require-Text (Read-Page 'rooms.php?q=Luxury+202') '>202<'
 if ($searchPage.Contains('>101<')) { throw 'Room search returned a non-matching room.' }
 $pagedRooms = Read-Page 'rooms.php'
 Require-Text $pagedRooms 'Showing 1–16 of '
@@ -69,7 +73,7 @@ Require-Text (Read-Page 'rooms.php?page=2') 'Showing 17–32 of '
 Require-Text (Read-Page 'rooms.php?floor=1&q=101') '1 room found'
 Require-Text (Read-Page 'rooms.php?status=maintenance&q=108') '1 room found'
 Require-Text (Read-Page 'rooms.php?q=unmatched') '0 rooms found'
-Require-Text (Read-Page 'booking.php') 'search to see matching rooms'
+Require-Text (Read-Page 'booking.php') 'Search availability to see matching rooms.'
 $login = Read-Page 'staff-login.php'
 $loginToken = [regex]::Match($login, 'name="csrf" value="([a-f0-9]+)"').Groups[1].Value
 if (!$env:HOTEL_TEST_ADMIN_PASSWORD) { throw 'Set HOTEL_TEST_ADMIN_PASSWORD for the disposable admin account.' }
@@ -162,7 +166,7 @@ $session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
 $registration = Read-Page 'register.php'
 $guestToken = [regex]::Match($registration, 'name="csrf" value="([a-f0-9]+)"').Groups[1].Value
 $page = (Invoke-WebRequest -Uri ($BaseUrl + 'register.php') -WebSession $session -Method Post -Body @{
-    csrf=$guestToken;full_name="Portal $ref";email="portal-$ref@example.test";password=$env:HOTEL_TEST_ADMIN_PASSWORD;password_confirm=$env:HOTEL_TEST_ADMIN_PASSWORD
+    csrf=$guestToken;first_name='Portal';last_name=$ref;phone='09171234567';email="portal-$ref@example.test";password=$env:HOTEL_TEST_ADMIN_PASSWORD;password_confirm=$env:HOTEL_TEST_ADMIN_PASSWORD
 }).Content
 Require-Text $page 'No reservations to show.'
 $check = Check-Stay $arrival $departure '1'
@@ -203,7 +207,7 @@ $token = [regex]::Match($account, 'name="csrf" value="([a-f0-9]+)"').Groups[1].V
 $signIn = Read-Page 'signin.php'
 $token = [regex]::Match($signIn, 'name="csrf" value="([a-f0-9]+)"').Groups[1].Value
 $page = (Invoke-WebRequest -Uri ($BaseUrl + 'signin.php') -WebSession $session -Method Post -Body @{
-    csrf=$token;email="portal-$ref@example.test";password=$env:HOTEL_TEST_ADMIN_PASSWORD
+    csrf=$token;first_name='Portal';last_name=$ref;phone='0917 123 4567';email="portal-$ref@example.test";password=$env:HOTEL_TEST_ADMIN_PASSWORD
 }).Content
 Require-Text $page "Portal $ref"
 Require-Text $page 'CANCELLED'
