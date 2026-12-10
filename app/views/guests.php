@@ -11,7 +11,7 @@
 </section>
 <section class="panel">
     <h2>Guest directory <span class="count num"><?= h($pager['total']) ?></span></h2>
-    <div class="table-frame"><table>
+    <div class="table-frame" tabindex="0" role="region" aria-label="Guest directory"><table>
         <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
         <tbody>
         <?php foreach ($guests as $guest): ?>

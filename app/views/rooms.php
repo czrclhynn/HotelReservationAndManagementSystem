@@ -25,7 +25,7 @@
         <?php if ($roomSearch !== '' || array_filter($filter)): ?><a class="text-link" href="rooms.php">Clear</a><?php endif; ?>
     </form>
     <p class="room-search-result num"><?= h($pager['total']) ?> <?= $pager['total'] === 1 ? 'room' : 'rooms' ?> found<?= $roomSearch !== '' ? ' for “' . h($roomSearch) . '”' : '' ?>.</p>
-    <div class="table-frame"><table>
+    <div class="table-frame" tabindex="0" role="region" aria-label="Room inventory"><table>
         <thead><tr><th scope="col">Sample photo</th><th scope="col">Room</th><th scope="col">Type</th><th scope="col" class="r">Floor</th><th scope="col" class="r">Max guests</th><th scope="col" class="r">Rate / night (PHP)</th><th scope="col">Status</th><?php if ($isAdmin): ?><th scope="col"><span class="visually-hidden">Action</span></th><?php endif; ?></tr></thead>
         <tbody>
         <?php foreach ($rooms as $room): ?>
@@ -53,7 +53,7 @@
 </section>
 <section class="panel">
     <h2>Room types</h2>
-    <div class="table-frame"><table>
+    <div class="table-frame" tabindex="0" role="region" aria-label="Room types"><table>
         <thead><tr><th scope="col">Type</th><th scope="col" class="r">Max</th><th scope="col" class="r">Rate</th><th scope="col"><span class="visually-hidden">Edit</span></th></tr></thead>
         <tbody>
         <?php foreach ($types as $type): ?>

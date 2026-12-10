@@ -8,7 +8,7 @@ $selections = $flash[2] ?? [];
     <form id="availability-form" method="get" action="<?= h($bookingBase) ?>" class="availability" data-submitting="Searching…">
         <input type="hidden" name="availability" value="1">
         <?php stayFields($booking, $proof !== null); ?>
-        <button type="submit"><span class="button-label">Search Availability</span> <span class="button-arrow" aria-hidden="true">&rarr;</span></button>
+        <button type="submit"><span class="button-label">Search Availability</span></button>
     </form>
 </section>
 
@@ -26,7 +26,7 @@ $selections = $flash[2] ?? [];
         <?php elseif ($isAdmin && !$guests): ?>
             <p class="empty" data-checked-result><a href="guests.php">Add a guest</a> before creating a reservation.</p>
         <?php else: ?>
-            <div class="table-frame" data-checked-result><table>
+            <div class="table-frame" tabindex="0" role="region" aria-label="Available rooms" data-checked-result><table>
                 <thead><tr><th scope="col"><span class="visually-hidden">Select</span></th><th scope="col">Room</th><th scope="col">Type</th><th scope="col" class="r">Max guests</th><th scope="col" class="r">Rate / night</th><th scope="col" class="r">Est. total</th></tr></thead>
                 <tbody>
                 <?php foreach ($available as $room): ?>

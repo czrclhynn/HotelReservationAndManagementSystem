@@ -26,7 +26,7 @@
 </section>
 <section class="panel">
     <h2>Payment history</h2>
-    <div class="table-frame"><table>
+    <div class="table-frame" tabindex="0" role="region" aria-label="Payment history"><table>
         <thead><tr><th scope="col">Ref</th><th scope="col">Guest</th><th scope="col">Method</th><th scope="col" class="r">Amount</th><th scope="col">Result</th><th scope="col">Paid at</th></tr></thead>
         <tbody>
         <?php foreach ($payments as $payment): ?>

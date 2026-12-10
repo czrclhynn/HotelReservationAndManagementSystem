@@ -6,12 +6,12 @@
         <?php require __DIR__ . '/reservation-table.php'; ?>
     </section>
 <?php else: ?>
-    <section class="panel" aria-labelledby="home-stay-title">
+    <section class="panel home-availability" aria-labelledby="home-stay-title">
         <h2 id="home-stay-title">Check availability</h2>
         <form method="get" action="booking.php" class="availability">
             <input type="hidden" name="availability" value="1">
             <?php stayFields(bookingValues($_GET, true), false); ?>
-            <button type="submit"><span class="button-label">Search Availability</span> <span class="button-arrow" aria-hidden="true">&rarr;</span></button>
+            <button type="submit"><span class="button-label">Search Availability</span></button>
         </form>
     </section>
     <section class="panel room-gallery" aria-labelledby="room-preview-title">
@@ -28,7 +28,7 @@
     </section>
     <section class="panel">
         <h2>Room types &amp; availability</h2>
-        <div class="table-frame"><table>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Room types and availability"><table>
             <thead><tr><th scope="col">Type</th><th scope="col" class="r">Rooms</th><th scope="col" class="r">Free</th><th scope="col" class="r">Max guests</th><th scope="col" class="r">Rate / night (PHP)</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>
             <?php foreach ($roomTypes as $type): ?>

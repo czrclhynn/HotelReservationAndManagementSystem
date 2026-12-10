@@ -21,9 +21,10 @@ if ($page === 'reservations' && !$isAdmin) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $isHero ? '' : h($pageTitle) . ' | ' ?>Hotel Reservation Desk</title>
     <link rel="stylesheet" href="style.css">
+    <?php if (in_array($page, AUTH_PAGES, true)): ?><script src="auth.js" defer></script><?php endif; ?>
     <?php if (($page === 'booking' || ($page === 'home' && $isAdmin)) && !$unavailable && !$accessMessage && $user): ?><script src="booking.js" defer></script><?php endif; ?>
 </head>
-<body class="<?= $isHero ? 'home-page' : 'task-page' ?>">
+<body class="<?= $isHero ? 'home-page' : ($isAdmin ? 'task-page staff-page' : 'task-page') ?>">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="hero">
     <div class="wrap">
