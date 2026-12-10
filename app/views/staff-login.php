@@ -4,8 +4,8 @@
     <h2>Front desk sign-in</h2>
     <form method="post" action="staff-login.php" class="fields">
         <?php csrf(); ?>
-        <?php authIdentityFields(false, true); ?>
-        <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+        <label>Email<input type="email" name="email" autocomplete="username" maxlength="254" required></label>
+        <?php passwordField('password', 'Password'); ?>
         <button type="submit">Sign In to Desk</button>
     </form>
     <p class="hint">Staff accounts are issued by the hotel administrator.</p>

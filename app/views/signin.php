@@ -4,8 +4,8 @@
     <h2>Guest sign-in</h2>
     <form method="post" action="signin.php<?= $next ? '?next=booking' : '' ?>" class="fields">
         <?php csrf(); if ($next): ?><input type="hidden" name="next" value="booking"><?php endif; ?>
-        <?php authIdentityFields(false); ?>
-        <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+        <label>Email<input type="email" name="email" autocomplete="username" maxlength="254" required></label>
+        <?php passwordField('password', 'Password'); ?>
         <button type="submit">Sign In</button>
     </form>
     <div class="auth-alternatives">

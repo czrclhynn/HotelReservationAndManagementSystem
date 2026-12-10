@@ -3,7 +3,7 @@
 $rows = $rows ?? ($active ?? []);
 $returnTo = $page === 'home' ? 'desk' : '';
 ?>
-<div class="table-frame"><table>
+<div class="table-frame" tabindex="0" role="region" aria-label="Reservations"><table>
     <thead><tr><th scope="col">Ref</th><?php if ($isAdmin): ?><th scope="col">Guest</th><?php endif; ?><th scope="col">Room</th><th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col" class="r">Party</th><th scope="col" class="r">Est. total</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): ?>

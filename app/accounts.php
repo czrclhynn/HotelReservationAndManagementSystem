@@ -22,8 +22,7 @@ function signIn(PDO $db, array $input, ?string $requiredRole = null): void
 {
     $email = fieldText($input, 'email', 'Email', 254);
     $password = $input['password'] ?? '';
-    $query = $db->prepare('SELECT u.id, u.role, u.password_hash, COALESCE(g.full_name, u.full_name) AS full_name, g.phone
-        FROM users AS u LEFT JOIN guests AS g ON g.id = u.guest_id WHERE u.email = ?');
+    $query = $db->prepare('SELECT id, role, password_hash FROM users WHERE email = ?');
     $query->execute([$email]);
     $account = $query->fetch(PDO::FETCH_ASSOC);
     $hash = $account['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
@@ -36,28 +35,7 @@ function signIn(PDO $db, array $input, ?string $requiredRole = null): void
             ? 'This sign-in is for hotel staff only. Guests: use guest sign-in.'
             : 'Staff accounts sign in on the staff sign-in page.');
     }
-    verifySignInDetails($input, $account);
     startAccountSession((int) $account['id']);
-}
-
-function verifySignInDetails(array $input, array $account): void
-{
-    $first = fieldText($input, 'first_name', 'First name', 119, false);
-    $last = fieldText($input, 'last_name', 'Last name', 119, false);
-    $phone = fieldText($input, 'phone', 'Contact number', 30, false);
-    $normalizeName = static fn (string $name): string => mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)) ?? $name);
-    $name = $normalizeName($account['full_name']);
-    $nameMatches = match (true) {
-        $first !== '' && $last !== '' => $name === $normalizeName($first . ' ' . $last),
-        $first !== '' => $name === $normalizeName($first) || str_starts_with($name, $normalizeName($first) . ' '),
-        $last !== '' => $name === $normalizeName($last) || str_ends_with($name, ' ' . $normalizeName($last)),
-        default => true,
-    };
-    $digits = preg_replace('/\D/', '', $phone);
-    $storedDigits = preg_replace('/\D/', '', $account['phone'] ?? '');
-    if (!$nameMatches || ($phone !== '' && ($digits === '' || $digits !== $storedDigits))) {
-        throw new InvalidArgumentException('The optional sign-in details do not match your account. Check them or leave them blank.');
-    }
 }
 
 function accountPasswordHash(mixed $password): string

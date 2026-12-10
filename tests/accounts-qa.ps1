@@ -50,9 +50,7 @@ function Open-QaGuest([string]$LastName, [string]$Contact) {
 
     $session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
     $csrf = Get-QaField (Get-QaPage $session 'signin.php') 'csrf'
-    $signedIn = Send-Qa $session 'signin.php' @{
-        csrf=$csrf;first_name='QA';last_name=$LastName;email=$email;phone=$Contact;password=$password
-    }
+    $signedIn = Send-Qa $session 'signin.php' @{csrf=$csrf;email=$email;password=$password}
     Assert-QaText $signedIn "QA $LastName · Guest"
     @{session=$session;email=$email;password=$password}
 }
@@ -97,7 +95,7 @@ $solo = Open-QaGuest 'Solo' '09171234001'
 $cancel = Open-QaGuest 'Cancel' '09171234002'
 $adjacent = Open-QaGuest 'Adjacent' '09171234003'
 $family = Open-QaGuest 'Family' '09171234004'
-Write-Output 'PASS Four guest registrations and separate sign-ins with name and contact verification.'
+Write-Output 'PASS Four guest registrations and separate email-and-password sign-ins.'
 
 $soloId = Book-Qa $solo.session (Get-QaBooking $solo.session $dates[0] $dates[2] 1 '104')
 Add-QaPayment $solo.session $soloId '3600.00' 'card' 'success' 'Mock payment recorded.'
@@ -147,6 +145,12 @@ $csrf = Get-QaField (Get-QaPage $wrongPortal 'signin.php') 'csrf'
 Assert-QaText (Send-Qa $wrongPortal 'signin.php' @{csrf=$csrf;email=$StaffOneEmail;password=$env:HOTEL_TEST_ADMIN_PASSWORD}) 'Staff accounts sign in on the staff sign-in page.'
 $csrf = Get-QaField (Get-QaPage $wrongPortal 'staff-login.php') 'csrf'
 Assert-QaText (Send-Qa $wrongPortal 'staff-login.php' @{csrf=$csrf;email=$solo.email;password=$solo.password}) 'This sign-in is for hotel staff only.'
-$csrf = Get-QaField (Get-QaPage $wrongPortal 'signin.php') 'csrf'
-Assert-QaText (Send-Qa $wrongPortal 'signin.php' @{csrf=$csrf;email=$solo.email;password=$solo.password;last_name='Wrong'}) 'optional sign-in details do not match'
-Write-Output 'PASS Two independent staff accounts, role-specific sign-in, and mismatched identity validation.'
+foreach ($login in @(@{path='signin.php';email=$solo.email}, @{path='staff-login.php';email=$StaffOneEmail})) {
+    $page = Get-QaPage $wrongPortal $login.path
+    if ($page -match 'name="(first_name|last_name|phone)"') {
+        throw "Registration fields appeared on $($login.path)."
+    }
+    $csrf = Get-QaField $page 'csrf'
+    Assert-QaText (Send-Qa $wrongPortal $login.path @{csrf=$csrf;email=$login.email;password=[guid]::NewGuid().ToString('N')}) 'Email or password is incorrect.'
+}
+Write-Output 'PASS Two independent staff accounts, email-and-password forms, role checks, and incorrect-password rejection.'

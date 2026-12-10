@@ -29,19 +29,31 @@ function showFlash(?array $flash, bool $booking = false): void
     <?php endif;
 }
 
-function authIdentityFields(bool $registration, bool $staff = false): void
+function registrationIdentityFields(): void
 {
-    $required = $registration ? ' required' : '';
     ?>
     <div class="auth-identity">
-        <label>Last Name<input name="last_name" autocomplete="family-name" maxlength="119"<?= $required ?>></label>
-        <label>First Name<input name="first_name" autocomplete="given-name" maxlength="119"<?= $required ?>></label>
-        <label>Email<input type="email" name="email" autocomplete="<?= $registration ? 'email' : 'username' ?>" required maxlength="254"></label>
-        <label>Contact number<input type="tel" name="phone" autocomplete="tel" maxlength="30"<?= $required ?><?= $staff ? ' aria-describedby="staff-contact-note"' : '' ?>></label>
+        <label>Last Name<input name="last_name" autocomplete="family-name" maxlength="119" required></label>
+        <label>First Name<input name="first_name" autocomplete="given-name" maxlength="119" required></label>
+        <label>Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+        <label>Contact number<input type="tel" name="phone" autocomplete="tel" maxlength="30" required></label>
     </div>
-    <?php if (!$registration): ?>
-        <p class="hint"<?= $staff ? ' id="staff-contact-note"' : '' ?>>Use your email and password to sign in. Name and contact are optional<?= $staff ? '. Leave contact blank if your staff account has no number on file.' : ' and must match your guest record when entered.' ?></p>
-    <?php endif;
+    <?php
+}
+
+function passwordField(string $name, string $label, bool $registration = false): void
+{
+    $id = 'auth-' . $name;
+    $controlLabel = $name === 'password_confirm' ? 'password confirmation' : 'password';
+    ?>
+    <div class="password-field">
+        <label for="<?= h($id) ?>"><?= h($label) ?></label>
+        <div class="password-control">
+            <input id="<?= h($id) ?>" type="password" name="<?= h($name) ?>" autocomplete="<?= $registration ? 'new-password' : 'current-password' ?>"<?= $registration ? ' minlength="12" maxlength="72"' : '' ?> required>
+            <button class="secondary password-toggle" type="button" aria-controls="<?= h($id) ?>" aria-label="Show <?= h($controlLabel) ?>" data-password-toggle="<?= h($controlLabel) ?>" hidden>Show</button>
+        </div>
+    </div>
+    <?php
 }
 
 function guestFields(array $guest = []): void

@@ -1,6 +1,6 @@
 <section class="panel">
     <h2>Reservation activity <span class="count num"><?= h($pager['total']) ?> entries</span></h2>
-    <div class="table-frame"><table>
+    <div class="table-frame" tabindex="0" role="region" aria-label="Reservation activity"><table>
         <thead><tr><th scope="col">Time</th><th scope="col">Ref</th><th scope="col">Guest</th><th scope="col">Room</th><th scope="col">Event</th><th scope="col">Change</th></tr></thead>
         <tbody>
         <?php foreach ($audit as $entry): ?>
