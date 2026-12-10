@@ -1,6 +1,19 @@
-# Hotel Reservation and Management System
+<p align="center">
+  <img src="docs/assets/garden-stay-readme.svg" width="180" alt="Garden Stay Hotel and Reservations logo">
+</p>
 
-**Garden Stay** brings room booking and front-desk operations into one application. Built by Group 10 for COMP 018 Database Administration.
+<h1 align="center">Hotel Reservation and Management System</h1>
+
+<p align="center"><strong>Garden Stay</strong> brings room booking and front-desk operations into one application. Built by Group 10 for COMP 018 Database Administration.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/PHP-8.2-192C23?style=flat-square&amp;logo=php&amp;logoColor=white" alt="PHP 8.2">
+  <img src="https://img.shields.io/badge/MariaDB-InnoDB-353D26?style=flat-square&amp;logo=mariadb&amp;logoColor=white" alt="MariaDB with InnoDB">
+  <img src="https://img.shields.io/badge/HTML5-192C23?style=flat-square&amp;logo=html5&amp;logoColor=white" alt="HTML5">
+  <img src="https://img.shields.io/badge/CSS-353D26?style=flat-square&amp;logo=css&amp;logoColor=white" alt="CSS">
+  <img src="https://img.shields.io/badge/JavaScript-192C23?style=flat-square&amp;logo=javascript&amp;logoColor=white" alt="JavaScript">
+  <img src="https://img.shields.io/badge/XAMPP-353D26?style=flat-square&amp;logo=xampp&amp;logoColor=white" alt="XAMPP">
+</p>
 
 [About](#about) · [Highlights](#highlights) · [Features](#features) · [Tech Stack](#tech-stack) · [Team / Contributors](#team--contributors) · [Getting Started](#getting-started) · [Configuration](#configuration) · [Available Scripts](#available-scripts) · [Testing](#testing) · [Project Structure](#project-structure) · [Documentation](#documentation)
 
@@ -184,6 +197,7 @@ The recorded QA covered guest registration and sign-in, staff sign-in, booking a
 
 | Resource | Covers |
 | --- | --- |
+| [Documentation guide](docs/documentation-guide.md) | Final report checklist, Mermaid diagrams, and sample data dictionary and evidence entries |
 | [Database architecture](docs/database-architecture.md) | Schema relationships, transaction rules, and permissions |
 | [DBA procedures](docs/dba-operations.md) | phpMyAdmin demo, backup and restore, concurrency, and CSV export |
 | [Test evidence](docs/test-evidence.md) | Verified workflows, database results, and reproduction steps |
