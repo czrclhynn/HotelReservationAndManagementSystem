@@ -1,11 +1,15 @@
 <?php showFlash($flash); $next = ($_GET['next'] ?? '') === 'booking'; ?>
 <section class="panel auth-panel">
+    <img class="account-photo" src="garden-reception.webp" alt="" width="1280" height="720">
     <h2>Guest sign-in</h2>
     <form method="post" action="signin.php<?= $next ? '?next=booking' : '' ?>" class="fields">
         <?php csrf(); if ($next): ?><input type="hidden" name="next" value="booking"><?php endif; ?>
-        <label>Email<input type="email" name="email" autocomplete="username" required maxlength="254"></label>
+        <?php authIdentityFields(false); ?>
         <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
         <button type="submit">Sign In</button>
     </form>
-    <p class="hint">No account? <a href="register.php<?= $next ? '?next=booking' : '' ?>">Create a guest account</a>. Hotel staff: <a href="staff-login.php">Staff sign-in</a>.</p>
+    <div class="auth-alternatives">
+        <a class="button-link auth-secondary" href="register.php<?= $next ? '?next=booking' : '' ?>">Sign up for a guest account</a>
+        <a class="button-link auth-secondary" href="staff-login.php">Staff sign-in</a>
+    </div>
 </section>

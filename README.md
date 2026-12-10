@@ -51,10 +51,13 @@ For command-line SQL setup from the repository root, use the XAMPP `mysql.exe` c
 
 Use your configured port for these commands. Create the app account before applying `07_portal_grants.sql`.
 
+To display the hotel's public contact details in the footer, set `HOTEL_CONTACT_EMAIL` and `HOTEL_CONTACT_PHONE` in the PowerShell session before starting PHP. Use the hotel's actual public email address and telephone number.
+
 ## Demo and team handoff
 
 - **Front desk demo.** Add or edit a guest and room. Search availability for a stay starting today, book, confirm, check in and check out. Create a second booking and cancel it to show that its dates become available again. Open **Audit Log** to see the audit events.
 - **Guest demo.** Create a guest account, book a room and open Payments to simulate a successful or failed payment. Successful entries reduce the balance. All payments are fictional. To protect past bookings, registration does not claim existing staff-created guest records by email. Pending holds stay active for their booked dates until staff cancel them or complete the stay.
 - **Developer sprints and next steps for each teammate.** [Team handoff](docs/team-handoff.md)
+- **Schema relationships, transaction rules and account permissions.** [Database architecture](docs/database-architecture.md)
 - **Backup, restore, concurrency and CSV export.** [DBA procedures](docs/dba-operations.md)
 - **What passed and how to reproduce it.** [Test evidence](docs/test-evidence.md)

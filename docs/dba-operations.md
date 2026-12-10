@@ -1,5 +1,13 @@
 # Database administration demo
 
+## phpMyAdmin query demo
+
+Open the `hotel_reservation` database in phpMyAdmin, select the **SQL** tab, paste the [room activity query](../database/demo_room_activity.sql) and click **Go**. The inner join identifies each room's type. The left join keeps inventory in the report even if it has no active reservations. The report counts reservations in pending, confirmed and checked-in status across all booked dates. Each room is counted once, even when it has multiple reservations. The query is read-only and shows no guest details.
+
+For separate inner join, left join, subquery and reporting view examples, use [`04_examples.sql`](../database/04_examples.sql).
+
+## Command-line setup
+
 Use the same MariaDB client family as the server. XAMPP supplies executables called `mysqldump` and `mysql` in `C:\xampp\mysql\bin`. Run these commands from Command Prompt or a shell where those binaries are on PATH. Replace the port and account with your installation values. Use the database owner or a designated backup account with the privileges required for routines, triggers, views and data.
 
 ## Backup and restore
@@ -25,7 +33,9 @@ If two staff members request the same room for overlapping dates, availability s
 
 ```sql
 START TRANSACTION;
-SELECT capacity, nightly_rate FROM rooms WHERE id = 1 FOR UPDATE;
+SELECT t.capacity, t.nightly_rate, r.service_status
+FROM rooms AS r JOIN room_types AS t ON t.id = r.room_type_id
+WHERE r.id = 1 FOR UPDATE;
 -- The procedure checks the latest overlapping active reservations using a locking read.
 -- Insert the pending booking and audit event, then COMMIT.
 -- On a conflict, SIGNAL SQLSTATE '45000' and ROLLBACK via the exit handler.

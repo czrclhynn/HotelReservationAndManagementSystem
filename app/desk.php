@@ -211,6 +211,12 @@ try {
                     $query->execute([$user['guest_id']]);
                     $active = $query->fetchAll(PDO::FETCH_ASSOC);
                 }
+                if (!$isAdmin) {
+                    $preview = $db->query("SELECT * FROM v_room_catalogue
+                        WHERE id IN (SELECT MIN(id) FROM rooms GROUP BY room_type_id)
+                        ORDER BY (room_type IN ('Standard', 'Deluxe', 'Family')) DESC, nightly_rate, room_type_id LIMIT 3")
+                        ->fetchAll(PDO::FETCH_ASSOC);
+                }
                 break;
             case 'booking':
                 [$booking, $checked, $proof, $available, $guests, $bookingError] = bookingContext($db, $isAdmin);
@@ -222,9 +228,12 @@ try {
                 $reservations = $query->fetchAll(PDO::FETCH_ASSOC);
                 $statusFilter = is_string($_GET['status'] ?? null) && isset(STATUS_LABELS[$_GET['status']]) ? $_GET['status'] : '';
                 $reservationSearch = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 80) : '';
+                $referenceId = preg_match('/^(?:R-|#)0*([1-9][0-9]*)$/iD', $reservationSearch, $reference)
+                    ? $reference[1] : null;
                 $reservations = array_values(array_filter($reservations, static fn (array $r): bool =>
                     ($statusFilter === '' || $r['status'] === $statusFilter)
-                    && ($reservationSearch === '' || mb_stripos($r['guest_name'] . ' ' . $r['room_number'] . ' #' . $r['id'], $reservationSearch) !== false)));
+                    && ($referenceId !== null ? (string) $r['id'] === $referenceId
+                        : ($reservationSearch === '' || mb_stripos($r['guest_name'] . ' ' . $r['room_number'], $reservationSearch) !== false))));
                 [$reservations, $pager] = paginate($reservations, 20);
                 break;
             case 'audit':
@@ -274,7 +283,7 @@ try {
                         || ($filter['status'] !== '' && $room['room_status'] !== $filter['status'])) {
                         return false;
                     }
-                    $searchable = $room['room_number'] . ' ' . $room['room_type'];
+                    $searchable = $room['room_number'] . ' ' . $room['room_type'] . ' ' . roomPackage($room['room_type']);
                     foreach ($words as $word) {
                         if (mb_stripos($searchable, $word) === false) {
                             return false;
