@@ -1,27 +1,25 @@
 <?php showFlash($flash); ?>
-<section class="panel" aria-labelledby="add-guest-title">
-    <h2 id="add-guest-title">Add guest</h2>
-    <form method="post" action="guests.php" class="fields">
+<section class="panel">
+    <h2><?= $editGuest ? 'Edit guest' : 'Add guest' ?></h2>
+    <form method="post" action="guests.php" class="fields inline-fields">
         <?php csrf(); ?><input type="hidden" name="action" value="guest">
-        <?php guestFields(); ?><button type="submit">Add guest</button>
+        <?php if ($editGuest): ?><input type="hidden" name="id" value="<?= h($editGuest['id']) ?>"><?php endif; ?>
+        <?php guestFields($editGuest ?? []); ?>
+        <button type="submit"><?= $editGuest ? 'Save Guest' : 'Add Guest' ?></button>
+        <?php if ($editGuest): ?><a class="text-link" href="guests.php">Cancel</a><?php endif; ?>
     </form>
 </section>
-<section class="panel" aria-labelledby="guest-directory-title">
-    <h2 id="guest-directory-title">Guest directory</h2>
-    <?php if ($guests): ?>
-        <ul class="records">
-            <?php foreach ($guests as $guest): ?>
-                <li><details>
-                    <summary><?= h($guest['full_name']) ?><small><?= h($guest['email']) ?></small></summary>
-                    <form method="post" action="guests.php" class="fields">
-                        <?php csrf(); ?><input type="hidden" name="action" value="guest">
-                        <input type="hidden" name="id" value="<?= h($guest['id']) ?>">
-                        <?php guestFields($guest); ?><button type="submit" class="secondary">Save guest</button>
-                    </form>
-                </details></li>
-            <?php endforeach; ?>
-        </ul>
-    <?php else: ?>
-        <p class="empty">No guests have been added yet.</p>
-    <?php endif; ?>
+<section class="panel">
+    <h2>Guest directory <span class="count num"><?= h($pager['total']) ?></span></h2>
+    <div class="table-frame"><table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+        <?php foreach ($guests as $guest): ?>
+            <tr><td><?= h($guest['full_name']) ?></td><td><?= h($guest['email']) ?></td><td class="num"><?= h($guest['phone'] ?? '—') ?></td>
+            <td><a class="button-link secondary small" href="<?= h('guests.php?' . http_build_query(['edit' => $guest['id']])) ?>">Edit</a></td></tr>
+        <?php endforeach; ?>
+        <?php if (!$guests): ?><tr><td colspan="4" class="empty-cell">No guests have been added yet.</td></tr><?php endif; ?>
+        </tbody>
+    </table></div>
+    <?php pager($pager); ?>
 </section>

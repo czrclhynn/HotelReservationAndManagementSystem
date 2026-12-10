@@ -19,8 +19,8 @@ ORDER BY rm.room_number;
 
 -- Correlated subquery: find rooms free for tonight.
 SELECT rm.room_number, rm.room_type, rm.capacity, rm.nightly_rate
-FROM rooms AS rm
-WHERE NOT EXISTS (
+FROM v_room_catalogue AS rm
+WHERE rm.service_status = 'available' AND NOT EXISTS (
     SELECT 1 FROM reservations AS r
     WHERE r.room_id = rm.id AND r.status IN ('pending', 'confirmed', 'checked_in')
       AND r.arrival < CURRENT_DATE() + INTERVAL 1 DAY AND r.departure > CURRENT_DATE()
