@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1:3307
--- Generation Time: Dec 15, 2026 at 09:56 AM
+-- Generation Time: Dec 15, 2026 at 01:18 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -166,8 +166,10 @@ CREATE TABLE `guests` (
 --
 
 INSERT INTO `guests` (`id`, `full_name`, `email`, `phone`) VALUES
-(1, 'Alex Reyes', 'alex@example.test', '09170000101'),
-(2, 'Sam Santos', 'sam@example.test', NULL);
+(1, 'Jeron Alon', 'jeron.alon@gmail.com', '09170000101'),
+(2, 'Sam Santos', 'sam@gmail.com', NULL),
+(3, 'Nadia Luntian', 'nadia.luntian@gmail.com', '09170000102'),
+(4, 'Pao Amihan', 'pao.amihan@gmail.com', '09170000103');
 
 -- --------------------------------------------------------
 
@@ -185,6 +187,15 @@ CREATE TABLE `payments` (
   `status` enum('success','failed') NOT NULL,
   `paid_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `payments`
+--
+
+INSERT INTO `payments` (`id`, `reservation_id`, `recorded_by`, `request_token`, `amount`, `method`, `status`, `paid_at`) VALUES
+(1, 3, 5, 'a980feb454294f668c6ef951e8117bc4211d2bc82c984395b7d469414297f2f1', 500.00, 'cash', 'success', '2026-12-15 11:49:55'),
+(2, 4, 6, '8795e63b29bc47bb9d3a967452b18c6a85609418626341218731e1a79d0a2945', 500.00, 'bank_transfer', 'failed', '2026-12-15 11:49:55'),
+(3, 4, 6, '12accb1a12364495906e0b16c9090e03479a646cd4f24f80912f952c67966981', 500.00, 'cash', 'success', '2026-12-15 11:49:55');
 
 -- --------------------------------------------------------
 
@@ -209,7 +220,10 @@ CREATE TABLE `reservations` (
 --
 
 INSERT INTO `reservations` (`id`, `guest_id`, `room_id`, `arrival`, `departure`, `party_size`, `booked_nightly_rate`, `status`, `created_at`) VALUES
-(1, 1, 1, '2026-12-07', '2026-12-09', 2, 1800.00, 'confirmed', '2026-12-07 09:17:38');
+(1, 1, 1, '2026-12-07', '2026-12-09', 2, 1800.00, 'confirmed', '2026-12-07 09:17:38'),
+(2, 1, 6, '2026-12-15', '2026-12-17', 1, 1800.00, 'pending', '2026-12-15 11:49:55'),
+(3, 3, 7, '2026-12-15', '2026-12-17', 2, 1800.00, 'confirmed', '2026-12-15 11:49:55'),
+(4, 4, 34, '2026-12-15', '2026-12-17', 5, 3900.00, 'pending', '2026-12-15 11:49:55');
 
 --
 -- Triggers `reservations`
@@ -274,7 +288,11 @@ CREATE TABLE `reservation_audit` (
 
 INSERT INTO `reservation_audit` (`id`, `reservation_id`, `previous_status`, `new_status`, `changed_at`) VALUES
 (1, 1, NULL, 'pending', '2026-12-07 09:17:38'),
-(2, 1, 'pending', 'confirmed', '2026-12-07 09:17:38');
+(2, 1, 'pending', 'confirmed', '2026-12-07 09:17:38'),
+(3, 2, NULL, 'pending', '2026-12-15 11:49:55'),
+(4, 3, NULL, 'pending', '2026-12-15 11:49:55'),
+(5, 3, 'pending', 'confirmed', '2026-12-15 11:49:55'),
+(6, 4, NULL, 'pending', '2026-12-15 11:49:55');
 
 -- --------------------------------------------------------
 
@@ -391,7 +409,10 @@ CREATE TABLE `users` (
 
 INSERT INTO `users` (`id`, `email`, `full_name`, `password_hash`, `role`, `guest_id`, `created_at`) VALUES
 (1, 'admin@garden-stay.test', 'Garden Stay Front Desk', '$2y$10$PqJIinKEnNMYjKRVF8K0jOhX9EAJAwx/fhZbWB0jLQI8jaCcctbAS', 'admin', NULL, '2026-12-10 05:03:36'),
-(2, 'frontdesk@hotel.test', 'Front Desk Demo', '$2y$10$jeAMdHzHJt1E3nbA4TDa.eLbx4SClN0gZdUFzkgAMPsB7njkoHCCS', 'admin', NULL, '2026-12-10 06:02:43');
+(2, 'frontdesk@hotel.test', 'Front Desk Demo', '$2y$10$jeAMdHzHJt1E3nbA4TDa.eLbx4SClN0gZdUFzkgAMPsB7njkoHCCS', 'admin', NULL, '2026-12-10 06:02:43'),
+(4, 'jeron.alon@example.test', 'Jeron Alon', '$2y$10$8DanM.LJn8JPIzjVthr4uO/f7TwwChC2oGcBTTpu7rZDXLjiYQiRa', 'guest', 1, '2026-12-15 11:49:55'),
+(5, 'nadia.luntian@example.test', 'Nadia Luntian', '$2y$10$uFH03KFmvCoCCEvI6Fq/P.n5yUZFhXBKTRFBl5aDxBGE8WwE1fRie', 'guest', 3, '2026-12-15 11:49:55'),
+(6, 'pao.amihan@example.test', 'Pao Amihan', '$2y$10$6/aOU7ypK.mVu4mkuxRzVe3OQXDHIwpGrRWjjHJOwSPjRvTEHVvTu', 'guest', 4, '2026-12-15 11:49:55');
 
 -- --------------------------------------------------------
 
@@ -521,7 +542,7 @@ ALTER TABLE `guests`
 -- AUTO_INCREMENT for table `payments`
 --
 ALTER TABLE `payments`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `reservations`
@@ -533,7 +554,7 @@ ALTER TABLE `reservations`
 -- AUTO_INCREMENT for table `reservation_audit`
 --
 ALTER TABLE `reservation_audit`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `rooms`
