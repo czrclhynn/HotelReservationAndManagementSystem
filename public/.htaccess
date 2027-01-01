@@ -1,0 +1,4 @@
+# Apache (XAMPP): send /api/... requests to the JSON API unless the file exists.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^api(?:/.*)?$ api/index.php [L]
