@@ -1,7 +1,7 @@
 <?php showFlash($flash, true); ?>
 <?php if ($isAdmin): ?>
     <?php $bookingBase = './'; $desk = true; require __DIR__ . '/booking-flow.php'; ?>
-    <section class="panel">
+    <section class="panel" id="desk-reservations">
         <h2>Active reservations <span class="count num"><?= count($active) ?></span></h2>
         <?php require __DIR__ . '/reservation-table.php'; ?>
     </section>

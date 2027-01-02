@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Garden Stay API</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        main { padding-block: 2rem; }
+        table { width: 100%; }
+        code { font-size: .9em; }
+        .method { font-weight: 700; }
+        textarea, input { width: 100%; font-family: monospace; }
+        pre { white-space: pre-wrap; background: #f4f1ea; padding: 1rem; overflow: auto; }
+        .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+    </style>
+</head>
+<body class="task-page">
+<main class="wrap" id="main">
+    <section class="panel">
+        <h1>Garden Stay API</h1>
+        <p>JSON REST API for the hotel system. The machine-readable description is at <a href="openapi.json">/api/openapi.json</a>.</p>
+        <p>To try protected endpoints: sign in below, then send requests. The page adds the CSRF token for you.</p>
+    </section>
+    <section class="panel">
+        <h2>1. Sign in</h2>
+        <form id="login" class="fields inline-fields">
+            <label>Email<input name="email" type="email" value="frontdesk@hotel.test" required></label>
+            <label>Password<input name="password" type="password" required></label>
+            <button type="submit">Sign in</button>
+            <button type="button" id="logout" class="secondary">Sign out</button>
+        </form>
+        <p id="who" class="hint">Not signed in.</p>
+    </section>
+    <section class="panel">
+        <h2>2. Try a request</h2>
+        <div class="row">
+            <select id="method" aria-label="Method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+            <input id="path" aria-label="Path" value="/api/rooms" style="flex:1">
+            <button type="button" id="send">Send</button>
+        </div>
+        <label>JSON body<textarea id="body" rows="5" placeholder='{"full_name": "Jamie Cruz", "email": "jamie@example.test"}'></textarea></label>
+        <p>Status: <strong id="status">none</strong></p>
+        <pre id="output">Send a request to see the response.</pre>
+    </section>
+    <section class="panel">
+        <h2>Endpoints</h2>
+        <div class="table-frame"><table>
+            <thead><tr><th>Method</th><th>Path</th><th>Purpose</th><th>Access</th></tr></thead>
+            <tbody id="endpoints"></tbody>
+        </table></div>
+    </section>
+</main>
+<script>
+let csrf = null;
+async function session() {
+    const data = (await (await fetch('/api/session')).json()).data;
+    csrf = data.csrf_token;
+    document.querySelector('#who').textContent = data.user ? `Signed in as ${data.user.full_name} (${data.user.role}).` : 'Not signed in.';
+}
+async function send(method, path, body) {
+    const headers = { Accept: 'application/json' };
+    if (!['GET', 'HEAD'].includes(method)) headers['X-CSRF-Token'] = csrf;
+    if (body) headers['Content-Type'] = 'application/json';
+    const response = await fetch(path, { method, headers, body: body || undefined });
+    document.querySelector('#status').textContent = `${response.status} ${response.statusText}`;
+    document.querySelector('#output').textContent = await response.text();
+    return response;
+}
+document.querySelector('#login').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    await send('POST', '/api/session', JSON.stringify({ email: form.get('email'), password: form.get('password') }));
+    await session();
+});
+document.querySelector('#logout').addEventListener('click', async () => { await send('DELETE', '/api/session'); await session(); });
+document.querySelector('#send').addEventListener('click', () => {
+    send(document.querySelector('#method').value, document.querySelector('#path').value, document.querySelector('#body').value.trim());
+});
+fetch('/api/openapi.json').then((r) => r.json()).then((spec) => {
+    const rows = [];
+    for (const [path, methods] of Object.entries(spec.paths)) {
+        for (const [method, op] of Object.entries(methods)) {
+            rows.push(`<tr><td class="method">${method.toUpperCase()}</td><td><code>${path}</code></td><td>${op.summary}</td><td>${op.security ? 'Signed in' : 'Public'}</td></tr>`);
+        }
+    }
+    document.querySelector('#endpoints').innerHTML = rows.join('');
+    document.querySelectorAll('#endpoints code').forEach((code) => code.addEventListener('click', () => {
+        document.querySelector('#path').value = code.textContent;
+        document.querySelector('#method').value = code.closest('tr').children[0].textContent;
+    }));
+});
+session();
+</script>
+</body>
+</html>

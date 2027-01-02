@@ -23,6 +23,7 @@ if ($page === 'reservations' && !$isAdmin) {
     <link rel="stylesheet" href="style.css">
     <?php if (in_array($page, AUTH_PAGES, true)): ?><script src="auth.js" defer></script><?php endif; ?>
     <?php if (($page === 'booking' || ($page === 'home' && $isAdmin)) && !$unavailable && !$accessMessage && $user): ?><script src="booking.js" defer></script><?php endif; ?>
+    <?php if (!$unavailable && !$accessMessage): ?><script src="api.js" defer></script><script src="desk-api.js" defer></script><?php endif; ?>
 </head>
 <body class="<?= $isHero ? 'home-page' : ($isAdmin ? 'task-page staff-page' : 'task-page') ?>">
 <a class="skip-link" href="#main">Skip to content</a>
