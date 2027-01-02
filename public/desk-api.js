@@ -226,6 +226,74 @@
         }
     });
 
+    const deskReservations = document.querySelector('#desk-reservations');
+
+    function reservationRows(reservations) {
+        return reservations.length
+            ? reservations.map((r) => `<tr id="reservation-${Number(r.id)}">
+                <td class="num">${escapeHtml(reference(r.id))}</td>
+                ${isStaff ? `<td>${escapeHtml(r.guest_name)}</td>` : ''}
+                <td class="num">${escapeHtml(r.room_number)}</td>
+                <td class="num">${escapeHtml(r.arrival)}</td>
+                <td class="num">${escapeHtml(r.departure)}</td>
+                <td class="num r">${escapeHtml(r.party_size)}</td>
+                <td class="num r">${money(r.estimated_stay_total)}</td>
+                <td>${pill(r.status)}</td>
+                <td class="actions">${actionButtons(r)}</td>
+              </tr>`).join('')
+            : `<tr><td colspan="${isStaff ? 9 : 8}" class="empty-cell">No reservations to show.</td></tr>`;
+    }
+
+    async function refreshDeskReservations() {
+        const result = await hotelApi.get('/reservations');
+        const active = result.data.filter((r) => ['pending', 'confirmed', 'checked_in'].includes(r.status));
+        deskReservations.querySelector('tbody').innerHTML = reservationRows(active);
+        deskReservations.querySelector('.count').textContent = active.length;
+    }
+
+    if (deskReservations) {
+        const refresh = document.createElement('button');
+        refresh.type = 'button';
+        refresh.className = 'secondary small';
+        refresh.textContent = 'Refresh reservations';
+        refresh.style.marginBottom = '12px';
+        deskReservations.querySelector('h2').after(refresh);
+        refresh.addEventListener('click', async () => {
+            refresh.disabled = true;
+            showMessage('ok', 'Loading reservations…');
+            try {
+                await refreshDeskReservations();
+                main.querySelector('[data-api-message]')?.remove();
+            } catch (error) {
+                showMessage('error', error.status ? `${error.message} (HTTP ${error.status})` : error.message);
+            } finally {
+                refresh.disabled = false;
+            }
+        });
+    }
+
+    const reservationFilters = main.querySelector('form.filters[action="reservations.php"]');
+    if (reservationFilters) {
+        reservationFilters.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const values = formData(reservationFilters);
+            submitWith(reservationFilters, async () => {
+                showMessage('ok', 'Loading reservations…');
+                const query = new URLSearchParams({ status: values.status, q: values.q }).toString();
+                const result = await hotelApi.get(`/reservations?${query}`);
+                main.querySelector('table tbody').innerHTML = reservationRows(result.data);
+                const pager = main.querySelector('.pager');
+                if (pager) {
+                    const summary = document.createElement('span');
+                    summary.className = 'num';
+                    summary.textContent = `${result.data.length} reservation${result.data.length === 1 ? '' : 's'}`;
+                    pager.replaceChildren(summary);
+                }
+                main.querySelector('[data-api-message]')?.remove();
+            });
+        });
+    }
+
     // ---------- Booking: availability search and new reservations ----------
     const availabilityForm = document.querySelector('#availability-form');
     let checkedStay = null;
@@ -286,7 +354,9 @@
         let next = firstPanel.nextElementSibling;
         while (next) {
             const after = next.nextElementSibling;
-            next.remove();
+            if (next !== deskReservations) {
+                next.remove();
+            }
             next = after;
         }
         firstPanel.after(wrapper);
@@ -314,8 +384,12 @@
             const values = formData(availabilityForm);
             const stay = { arrival: values.arrival, departure: values.departure, party_size: values.party_size };
             submitWith(availabilityForm, async () => {
-                await renderAvailability(stay);
-                main.querySelector('[data-api-message]')?.remove();
+                try {
+                    await renderAvailability(stay);
+                    main.querySelector('[data-api-message]')?.remove();
+                } finally {
+                    availabilityForm.querySelector('.button-label').textContent = 'Search Availability';
+                }
             });
         });
 
@@ -344,6 +418,9 @@
                 const result = await hotelApi.post('/reservations', body);
                 showMessage('ok', `Reservation ${result.data.reference} created and pending confirmation.`);
                 await renderAvailability(stay);
+                if (deskReservations) {
+                    await refreshDeskReservations();
+                }
             });
         });
     }
